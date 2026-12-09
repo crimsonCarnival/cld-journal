@@ -17,14 +17,15 @@ pnpm install
 pnpm db:start
 ```
 
-`pnpm db:start` prints the API URL and anon key.
+`pnpm db:start` prints the API URL and publishable key.
 
 ```powershell
 Copy-Item .env.example mobile\.env.local
 ```
 
-Edit `mobile\.env.local` and paste the anon key. To use a phone, replace
-127.0.0.1 with your PC's LAN IP. Then start the app:
+Edit `mobile\.env.local`: set `EXPO_PUBLIC_SUPABASE_URL` and
+`EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. To use a phone, replace 127.0.0.1
+with your PC's LAN IP. Then start the app:
 
 ```powershell
 pnpm dev
