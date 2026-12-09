@@ -1,0 +1,9 @@
+node_modules
+pnpm-lock.yaml
+.turbo
+.expo
+dist
+coverage
+mobile/assets
+supabase/.temp
+.remember

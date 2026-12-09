@@ -1,0 +1,6 @@
+# LF everywhere (Prettier's default). Overrides core.autocrlf on Windows.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary

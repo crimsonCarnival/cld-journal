@@ -1,0 +1,7 @@
+packages:
+  - mobile
+  - packages/*
+
+# Supabase CLI downloads its binary in a postinstall script.
+onlyBuiltDependencies:
+  - supabase

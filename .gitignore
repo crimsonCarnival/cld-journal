@@ -1,0 +1,24 @@
+# dependencies
+node_modules/
+
+# build / tooling
+.turbo/
+dist/
+coverage/
+*.tsbuildinfo
+
+# env — only .env.example is committed
+.env
+.env.*
+!.env.example
+
+# Supabase local state
+supabase/.branches/
+supabase/.temp/
+
+# local agent memory
+.remember/
+
+# OS / editor
+.DS_Store
+Thumbs.db
