@@ -1,5 +1,5 @@
+export type { Database, Json, Tables, TablesInsert, TablesUpdate } from './database.types';
 export * from './dates';
 export * from './entry';
 export * from './mood';
 export * from './tags';
-

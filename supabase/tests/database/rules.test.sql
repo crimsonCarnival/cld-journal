@@ -1,0 +1,23 @@
+-- SQL mirrors of rules that also exist in @journal/core. Same cases as
+-- packages/core/src/tags.test.ts and dates.test.ts: if one side changes, the
+-- other must too.
+
+begin;
+create extension if not exists pgtap with schema extensions;
+
+select plan(6);
+
+select is(private.normalize_tag_name('  road   trip '), 'road trip', 'tag: trims and collapses whitespace');
+select is(private.normalize_tag_name('MÉXICO'), 'méxico', 'tag: lowercases non-ASCII (needs UTF-8 collation)');
+select is(
+  private.normalize_tag_name(E'México'),
+  private.normalize_tag_name('México'),
+  'tag: NFD and NFC spellings are the same tag'
+);
+select isnt(private.normalize_tag_name('año'), private.normalize_tag_name('ano'), 'tag: accents stay significant');
+
+select ok(private.is_valid_timezone('Etc/GMT+5'), 'timezone: IANA Etc zones accepted');
+select ok(not private.is_valid_timezone('UTC+5'), 'timezone: POSIX offsets rejected');
+
+select * from finish();
+rollback;

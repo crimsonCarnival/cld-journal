@@ -1,0 +1,4 @@
+-- Local development seed (applied by `supabase db reset`). Synthetic data only.
+-- Reference data that production also needs (e.g. public.emotions) lives in
+-- migrations, not here. Intentionally empty for milestone 1: create a local
+-- account through the app or Studio (http://127.0.0.1:55323).
