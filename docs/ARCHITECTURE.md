@@ -38,13 +38,20 @@ src/components/   Shared UI.
 src/theme/        ThemeProvider: tokens → CSS variables (NativeWind) + navigation theme.
 src/i18n/         i18next instance bound to the preference store.
 src/stores/       Zustand stores (UI/preferences state).
-(M2) src/storage/ SQLite, repositories, outbox.
-(M2) src/services/ Supabase client, auth, sync.
+src/storage/      Per-account SQLite: schema, repositories, outbox, applying pulled rows.
+src/services/     Supabase client + session storage, auth, DataProvider, sync engine.
 ```
 
-Screens talk to repositories via TanStack Query hooks, never to SQLite or
-Supabase directly. Repositories write to SQLite and enqueue outbox mutations;
-the sync service is the only code that talks to Supabase data APIs.
+Screens never query SQLite or Supabase tables directly: they call
+repositories (from M3, through TanStack Query hooks). Repositories write to
+SQLite and enqueue an outbox op in the same transaction. The sync engine
+(`services/sync-engine.ts`) is the only code that reads or writes Supabase
+tables. Auth screens call `supabase.auth` directly.
+
+`DataProvider` opens `journal-<userId>.db` when a session appears and closes
+it when the session ends. Platform-agnostic sync rules (cursor ordering, pull
+paging, push error classification, outbox coalescing, backoff) live in
+`@journal/core` so the future web client can reuse them.
 
 ## Theming
 

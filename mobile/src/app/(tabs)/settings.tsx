@@ -1,9 +1,14 @@
 import type { LanguagePreference } from '@journal/i18n';
 import { Check } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
+import { TextButton } from '@/components/form';
 import { Screen } from '@/components/screen';
+import { useAuth } from '@/services/auth';
+import { signOutAndWipe, useData } from '@/services/data-provider';
+import { useSyncStatus } from '@/services/sync-status';
+import { unsyncedCount } from '@/storage/outbox';
 import { usePreferences, type ThemePreference } from '@/stores/preferences';
 import { useTheme } from '@/theme/theme-provider';
 
@@ -52,6 +57,62 @@ function OptionGroup<T extends string>({
   );
 }
 
+function AccountSection() {
+  const { t, i18n } = useTranslation();
+  const { session } = useAuth();
+  const data = useData();
+  const { status, lastSyncedAt, unsynced } = useSyncStatus();
+
+  const signOut = async () => {
+    if (!data) return;
+    const pending = await unsyncedCount(data.db);
+    if (pending === 0) {
+      await signOutAndWipe(data);
+      return;
+    }
+    Alert.alert(
+      t('settings.signOutConfirm.title'),
+      t('settings.signOutConfirm.body', { count: pending }),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('settings.signOutConfirm.confirm'),
+          style: 'destructive',
+          onPress: () => void signOutAndWipe(data),
+        },
+      ],
+    );
+  };
+
+  const lastSynced = lastSyncedAt
+    ? t('settings.lastSynced', {
+        time: new Date(lastSyncedAt).toLocaleTimeString(i18n.language, {
+          hour: 'numeric',
+          minute: '2-digit',
+        }),
+      })
+    : t('settings.neverSynced');
+
+  return (
+    <View className="mb-8 mt-6">
+      <Text accessibilityRole="header" className="mb-2 text-sm font-medium uppercase text-muted">
+        {t('settings.account')}
+      </Text>
+      <View className="rounded-lg border border-border bg-surface px-4 py-3">
+        <Text className="text-base text-text">{session?.user.email}</Text>
+        <Text accessibilityLiveRegion="polite" className="mt-1 text-sm text-muted">
+          {t(`settings.syncStatus.${status}`)}
+        </Text>
+        <Text className="text-sm text-muted">
+          {unsynced > 0 ? t('settings.unsynced', { count: unsynced }) : lastSynced}
+        </Text>
+      </View>
+      <TextButton label={t('settings.syncNow')} onPress={() => void data?.syncNow()} />
+      <TextButton label={t('auth.signOut')} onPress={() => void signOut()} />
+    </View>
+  );
+}
+
 export default function SettingsScreen() {
   const { t } = useTranslation();
   const { theme, language, setTheme, setLanguage } = usePreferences();
@@ -82,6 +143,7 @@ export default function SettingsScreen() {
           selected={language}
           onSelect={setLanguage}
         />
+        <AccountSection />
       </ScrollView>
     </Screen>
   );

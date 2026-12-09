@@ -2,4 +2,5 @@ export type { Database, Json, Tables, TablesInsert, TablesUpdate } from './datab
 export * from './dates';
 export * from './entry';
 export * from './mood';
+export * from './sync';
 export * from './tags';

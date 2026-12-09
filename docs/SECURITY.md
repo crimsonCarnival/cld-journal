@@ -22,10 +22,21 @@ read or change another user's data, enforced in the database.
 - **Private storage.** The `attachments` bucket is private. Objects live under
   `<user_id>/…`, and storage policies check that first path segment for
   read, upload, update and delete.
-- **Privileged code** lives in the unexposed `private` schema. The only
-  SECURITY DEFINER function is the signup trigger, which writes only the new
-  user's own rows.
-- **Keys.** Only the Supabase URL and the publishable/anon key ship in the app
+- **Privileged code** lives in the unexposed `private` schema. The SECURITY
+  DEFINER functions are the signup trigger (writes only the new user's own
+  rows) and the tombstone trigger (records the key of a row the caller was
+  just allowed to delete). Clients have no INSERT grant on `sync_tombstones`.
+- **Sync RPCs** (`sync_horizon`, `sync_pull`) are SECURITY INVOKER, so RLS
+  limits them to the caller's rows. `sync_pull` only accepts whitelisted
+  table names.
+- **Session storage.** Tokens live in the iOS Keychain / Android Keystore via
+  expo-secure-store, split into chunks (`services/chunked-storage.ts`).
+  Auth email links use PKCE, so a link is useless without the code verifier
+  stored on the device that requested it.
+- **Local cache.** One SQLite file per account. An explicit sign-out deletes
+  it (after warning about unsynced changes); a session that merely expires
+  keeps it, so unsynced changes are never destroyed by a token problem.
+- **Keys.** Only the Supabase URL and the publishable key ship in the app
   (`EXPO_PUBLIC_*`). The service-role key, the DB password and any future AI
   provider key never go into `mobile/` or any `EXPO_PUBLIC_*` variable. They
   belong in Edge Function secrets.
@@ -46,7 +57,11 @@ handover, storage folder isolation, and server-controlled columns.
 - **Account deletion (M7)** needs an Edge Function using the service role. It
   must delete storage objects explicitly, because they don't cascade from
   `auth.users`, and revoke sessions first: deleting a user does not
-  invalidate access tokens that are already issued.
+  invalidate access tokens that are already issued. It must also delete the
+  user's `sync_tombstones` rows, which have no foreign key to `auth.users`.
+- **Leftover local caches.** A session that expires without an explicit
+  sign-out leaves that account's SQLite file on the device (protected by the
+  OS app sandbox). SQLCipher in M7 closes this.
 - **App lock and encrypted SQLite (M7).** SQLCipher via the expo-sqlite
   `useSQLCipher` plugin requires a development build (not Expo Go). App lock
   is a UI gate, not encryption.
