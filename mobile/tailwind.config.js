@@ -20,6 +20,9 @@ const colorNames = [
 module.exports = {
   content: ['./src/**/*.{ts,tsx}'],
   presets: [require('nativewind/preset')],
+  // Themes switch via CSS variables (ThemeProvider), not `dark:` variants.
+  // 'class' stops NativeWind on web from fighting the OS media query.
+  darkMode: 'class',
   theme: {
     colors: {
       transparent: 'transparent',
