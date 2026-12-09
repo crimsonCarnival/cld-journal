@@ -5,6 +5,8 @@ export type Database = {
     Tables: {
       attachments: {
         Row: {
+          change_seq: number;
+          change_txid: unknown;
           created_at: string;
           deleted_at: string | null;
           entry_id: string;
@@ -20,6 +22,8 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          change_seq?: number;
+          change_txid?: unknown;
           created_at?: string;
           deleted_at?: string | null;
           entry_id: string;
@@ -34,6 +38,8 @@ export type Database = {
           width?: number | null;
         };
         Update: {
+          change_seq?: number;
+          change_txid?: unknown;
           created_at?: string;
           deleted_at?: string | null;
           entry_id?: string;
@@ -75,6 +81,8 @@ export type Database = {
       };
       entry_emotions: {
         Row: {
+          change_seq: number;
+          change_txid: unknown;
           created_at: string;
           emotion_id: number;
           entry_id: string;
@@ -82,12 +90,16 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          change_seq?: number;
+          change_txid?: unknown;
           created_at?: string;
           emotion_id: number;
           entry_id: string;
           user_id?: string;
         };
         Update: {
+          change_seq?: number;
+          change_txid?: unknown;
           created_at?: string;
           emotion_id?: number;
           entry_id?: string;
@@ -148,6 +160,8 @@ export type Database = {
       };
       entry_tags: {
         Row: {
+          change_seq: number;
+          change_txid: unknown;
           created_at: string;
           entry_id: string;
           tag_id: string;
@@ -155,12 +169,16 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          change_seq?: number;
+          change_txid?: unknown;
           created_at?: string;
           entry_id: string;
           tag_id: string;
           user_id?: string;
         };
         Update: {
+          change_seq?: number;
+          change_txid?: unknown;
           created_at?: string;
           entry_id?: string;
           tag_id?: string;
@@ -185,6 +203,8 @@ export type Database = {
       };
       journal_entries: {
         Row: {
+          change_seq: number;
+          change_txid: unknown;
           content_json: NonNullable<Json>;
           content_schema_version: number;
           content_text: string;
@@ -203,6 +223,8 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          change_seq?: number;
+          change_txid?: unknown;
           content_json?: NonNullable<Json>;
           content_schema_version?: number;
           content_text?: string;
@@ -220,6 +242,8 @@ export type Database = {
           user_id?: string;
         };
         Update: {
+          change_seq?: number;
+          change_txid?: unknown;
           content_json?: NonNullable<Json>;
           content_schema_version?: number;
           content_text?: string;
@@ -240,6 +264,8 @@ export type Database = {
       };
       profiles: {
         Row: {
+          change_seq: number;
+          change_txid: unknown;
           created_at: string;
           display_name: string | null;
           id: string;
@@ -247,12 +273,16 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          change_seq?: number;
+          change_txid?: unknown;
           created_at?: string;
           display_name?: string | null;
           id: string;
           updated_at?: string;
         };
         Update: {
+          change_seq?: number;
+          change_txid?: unknown;
           created_at?: string;
           display_name?: string | null;
           id?: string;
@@ -260,8 +290,41 @@ export type Database = {
         };
         Relationships: [];
       };
+      sync_tombstones: {
+        Row: {
+          change_seq: number;
+          change_txid: unknown;
+          created_at: string;
+          id: number;
+          row_key: NonNullable<Json>;
+          table_name: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          change_seq?: number;
+          change_txid?: unknown;
+          created_at?: string;
+          id?: never;
+          row_key: NonNullable<Json>;
+          table_name: string;
+          user_id: string;
+        };
+        Update: {
+          change_seq?: number;
+          change_txid?: unknown;
+          created_at?: string;
+          id?: never;
+          row_key?: NonNullable<Json>;
+          table_name?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       tags: {
         Row: {
+          change_seq: number;
+          change_txid: unknown;
           color: string | null;
           created_at: string;
           deleted_at: string | null;
@@ -273,6 +336,8 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          change_seq?: number;
+          change_txid?: unknown;
           color?: string | null;
           created_at?: string;
           deleted_at?: string | null;
@@ -283,6 +348,8 @@ export type Database = {
           user_id?: string;
         };
         Update: {
+          change_seq?: number;
+          change_txid?: unknown;
           color?: string | null;
           created_at?: string;
           deleted_at?: string | null;
@@ -297,6 +364,8 @@ export type Database = {
       user_preferences: {
         Row: {
           app_lock_enabled: boolean;
+          change_seq: number;
+          change_txid: unknown;
           created_at: string;
           editor_font_size: string;
           language: string;
@@ -307,6 +376,8 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           app_lock_enabled?: boolean;
+          change_seq?: number;
+          change_txid?: unknown;
           created_at?: string;
           editor_font_size?: string;
           language?: string;
@@ -316,6 +387,8 @@ export type Database = {
         };
         Update: {
           app_lock_enabled?: boolean;
+          change_seq?: number;
+          change_txid?: unknown;
           created_at?: string;
           editor_font_size?: string;
           language?: string;
@@ -330,7 +403,17 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      sync_horizon: { Args: Record<PropertyKey, never>; Returns: string };
+      sync_pull: {
+        Args: {
+          p_after_seq: number;
+          p_after_txid: string;
+          p_horizon: string;
+          p_limit?: number;
+          p_table: string;
+        };
+        Returns: Json;
+      };
     };
     Enums: {
       [_ in never]: never;
