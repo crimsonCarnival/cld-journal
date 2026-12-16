@@ -33,15 +33,11 @@ Read first: `AGENTS.md`, `mobile/AGENTS.md`, `docs/ARCHITECTURE.md`,
   were clean. `.mcp.json` configures a read-only Supabase MCP server. The
   Supabase _plugin_ MCP has write access: do not use it to change the database.
 
-## The UI redesign is incomplete
+## UI redesign
 
-Done: serif type for user writing and dates, `DateMark` header, Home lists real
-entries, journal, calendar, entry rows, editor title and body, screen titles.
+All screens are restyled. Both passes are on `main`.
 
-Not restyled beyond the new titles: sign-in/up and other auth screens,
-Settings, Search, Tags, Trash (still its own header, not `BackHeader`), Mood
-history, the entry details panel, filter chips, tab bar, editor toolbar.
-No splash or app icon work.
+Out of scope so far: app icon and splash screen.
 
 ## Verification
 
