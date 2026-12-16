@@ -30,7 +30,9 @@ export function Chip({
         selected ? 'border-accent bg-accent' : 'border-border'
       }`}
     >
-      <Text className={`text-sm ${selected ? 'text-on-accent' : 'text-text'}`}>{label}</Text>
+      <Text className={`font-body text-sm ${selected ? 'text-on-accent' : 'text-text'}`}>
+        {label}
+      </Text>
       {trailing}
     </Pressable>
   );

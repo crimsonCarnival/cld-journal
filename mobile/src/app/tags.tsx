@@ -2,7 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, FlatList, Pressable, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScreenFrame } from '@/components/screen';
 
 import { BackHeader, EmptyState } from '@/components/screen';
 import { useData } from '@/services/data-provider';
@@ -70,7 +70,7 @@ export default function TagsScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <ScreenFrame>
       <BackHeader title={t('tagManager.title')} />
       {tags?.length === 0 ? (
         <EmptyState message={t('tagManager.empty')} />
@@ -79,6 +79,7 @@ export default function TagsScreen() {
           className="px-4"
           data={tags ?? []}
           keyExtractor={(tag) => tag.id}
+          automaticallyAdjustKeyboardInsets
           keyboardShouldPersistTaps="handled"
           renderItem={({ item }) =>
             editing?.id === item.id ? (
@@ -92,10 +93,13 @@ export default function TagsScreen() {
                   maxLength={50}
                   returnKeyType="done"
                   placeholderTextColor={colors.muted}
-                  className="min-h-12 rounded-md border border-border-strong bg-surface px-3 text-base text-text"
+                  className="font-body min-h-12 rounded-md border border-border-strong bg-surface px-3 text-base text-text"
                 />
                 {editing.error ? (
-                  <Text accessibilityLiveRegion="polite" className="mt-1 text-sm text-danger">
+                  <Text
+                    accessibilityLiveRegion="polite"
+                    className="font-body mt-1 text-sm text-danger"
+                  >
                     {editing.error}
                   </Text>
                 ) : null}
@@ -105,7 +109,7 @@ export default function TagsScreen() {
                     onPress={() => void saveRename()}
                     className="min-h-11 justify-center rounded-lg bg-accent px-4 active:opacity-80"
                   >
-                    <Text className="text-sm font-medium text-on-accent">
+                    <Text className="font-label text-sm text-on-accent">
                       {t('tagManager.save')}
                     </Text>
                   </Pressable>
@@ -114,15 +118,15 @@ export default function TagsScreen() {
                     onPress={() => setEditing(null)}
                     className="min-h-11 justify-center rounded-lg px-4 active:bg-secondary"
                   >
-                    <Text className="text-sm font-medium text-text">{t('tagManager.cancel')}</Text>
+                    <Text className="font-label text-sm text-text">{t('tagManager.cancel')}</Text>
                   </Pressable>
                 </View>
               </View>
             ) : (
               <View className="flex-row items-center border-b border-border py-3">
                 <View className="flex-1">
-                  <Text className="font-serif text-lg text-text">#{item.name}</Text>
-                  <Text className="text-sm text-muted">
+                  <Text className="font-body text-lg text-text">#{item.name}</Text>
+                  <Text className="font-body text-sm text-muted">
                     {t('calendar.entryCount', { count: item.entryCount })}
                   </Text>
                 </View>
@@ -132,7 +136,7 @@ export default function TagsScreen() {
                   onPress={() => setEditing({ id: item.id, name: item.name, error: null })}
                   className="min-h-11 justify-center rounded-lg px-3 active:bg-secondary"
                 >
-                  <Text className="text-sm font-medium text-text">{t('tagManager.rename')}</Text>
+                  <Text className="font-label text-sm text-text">{t('tagManager.rename')}</Text>
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
@@ -140,13 +144,13 @@ export default function TagsScreen() {
                   onPress={() => confirmDelete(item)}
                   className="min-h-11 justify-center rounded-lg px-3 active:bg-secondary"
                 >
-                  <Text className="text-sm font-medium text-danger">{t('tagManager.delete')}</Text>
+                  <Text className="font-label text-sm text-danger">{t('tagManager.delete')}</Text>
                 </Pressable>
               </View>
             )
           }
         />
       )}
-    </SafeAreaView>
+    </ScreenFrame>
   );
 }

@@ -2,11 +2,12 @@
 // src/theme/theme-provider.tsx. That keeps hex values in one place and lets
 // the user override light/dark independently of the OS setting.
 const { spacing, radii } = require('@journal/design-tokens');
-const { platformSelect } = require('nativewind/theme');
 
 const colorNames = [
   'background',
   'surface',
+  'glass',
+  'glass-edge',
   'secondary',
   'border',
   'border-strong',
@@ -35,9 +36,10 @@ module.exports = {
       ...Object.fromEntries(Object.entries(radii).map(([k, v]) => [k, `${v}px`])),
     },
     extend: {
-      // What the user wrote (and dates) is set in the device's own serif.
       fontFamily: {
-        serif: [platformSelect({ ios: 'Georgia', android: 'serif', default: 'Georgia' })],
+        title: ['Kirsty'],
+        body: ['SourceSerif'],
+        label: ['Hapna'],
       },
     },
   },

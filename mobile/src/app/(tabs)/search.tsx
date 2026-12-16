@@ -3,7 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { SlidersHorizontal } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, FlatList, Pressable, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Keyboard, Pressable, TextInput, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
 import {
@@ -88,7 +88,7 @@ export default function SearchScreen() {
           returnKeyType="search"
           autoCorrect={false}
           clearButtonMode="while-editing"
-          className="min-h-12 flex-1 rounded-md border border-border-strong bg-surface px-3 font-serif text-lg text-text"
+          className="min-h-12 flex-1 rounded-xl border border-border-strong bg-surface px-3 font-body text-lg text-text"
         />
         <Pressable
           accessibilityRole="button"
@@ -98,9 +98,12 @@ export default function SearchScreen() {
               : t('journal.filters')
           }
           accessibilityState={{ expanded: showFilters }}
-          onPress={() => setShowFilters((shown) => !shown)}
-          className={`size-12 items-center justify-center rounded-md border ${
-            filterCount > 0 ? 'border-accent bg-accent' : 'border-border-strong bg-surface'
+          onPress={() => {
+            Keyboard.dismiss();
+            setShowFilters((shown) => !shown);
+          }}
+          className={`size-12 items-center justify-center rounded-xl border ${
+            filterCount > 0 ? 'border-accent bg-accent' : 'border-border-strong'
           }`}
         >
           <SlidersHorizontal color={filterCount > 0 ? colors.onAccent : colors.text} size={20} />
@@ -132,12 +135,14 @@ export default function SearchScreen() {
         <EmptyState message={t('search.empty')} />
       ) : (
         <FlatList
+          className="mt-3"
           data={results.entries}
           keyExtractor={(entry) => entry.id}
           keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
           keyboardDismissMode="on-drag"
           renderItem={({ item }) => (
-            <EntryRow entry={item} tags={results.tags.get(item.id)} showDate />
+            <EntryRow entry={item} tags={results.tags.get(item.id)} lead="date" />
           )}
         />
       )}

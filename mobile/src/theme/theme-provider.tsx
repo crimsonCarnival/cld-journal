@@ -8,7 +8,7 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { vars } from 'nativewind';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import { useColorScheme, View } from 'react-native';
+import { Platform, useColorScheme, View } from 'react-native';
 
 import { usePreferences } from '@/stores/preferences';
 
@@ -58,7 +58,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       <NavigationThemeProvider value={navTheme}>
         {/* CSS variables cascade to every NativeWind className below this view. */}
         <View style={[{ flex: 1 }, cssVars[scheme]]}>
-          <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+          <StatusBar
+            hidden={Platform.OS === 'android'}
+            style={scheme === 'dark' ? 'light' : 'dark'}
+          />
+
           {children}
         </View>
       </NavigationThemeProvider>

@@ -13,28 +13,31 @@ type Props = {
 /** A day set like the head of a diary page: big numeral, weekday and month beside it. */
 export function DateMark({ date, language, size = 'small' }: Props) {
   const large = size === 'large';
+  const weekday = formatWeekday(date, language);
+  const month = formatMonth(date.slice(0, 7), language);
+  const day = Number(date.slice(8));
   return (
     <View
       accessible
       accessibilityRole="header"
       accessibilityLabel={formatDayHeading(date, language)}
-      className="flex-row items-center gap-3"
+      className={large ? 'flex-row items-end justify-between gap-3' : 'flex-row items-center gap-3'}
     >
-      <Text
-        className={`font-serif text-text ${
-          large ? 'text-[64px] leading-[72px]' : 'text-[32px] leading-[40px]'
-        }`}
-      >
-        {Number(date.slice(8))}
-      </Text>
-      <View>
-        <Text className={`font-serif capitalize text-text ${large ? 'text-xl' : 'text-base'}`}>
-          {formatWeekday(date, language)}
+      {large ? null : (
+        <Text className="min-w-[44px] text-center font-title text-[32px] leading-[40px] text-accent">
+          {day}
         </Text>
-        <Text className="text-sm capitalize text-muted">
-          {formatMonth(date.slice(0, 7), language)}
+      )}
+      <View className="shrink">
+        {large ? <Text className="font-body text-base capitalize text-muted">{month}</Text> : null}
+        <Text className={`font-title capitalize text-text ${large ? 'text-[40px]' : 'text-base'}`}>
+          {weekday}
         </Text>
+        {large ? null : <Text className="font-body text-sm capitalize text-muted">{month}</Text>}
       </View>
+      {large ? (
+        <Text className="font-title text-[88px] leading-[92px] text-accent">{day}</Text>
+      ) : null}
     </View>
   );
 }

@@ -55,37 +55,41 @@ export default function HomeScreen() {
           <DateMark date={todayDate} language={i18n.language} size="large" />
         </View>
 
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/entry/new')}
-          className="mt-4 min-h-12 flex-row items-center justify-center gap-2 rounded-lg bg-accent px-4 active:opacity-80"
-        >
-          <PenLine color={colors.onAccent} size={20} />
-          <Text className="text-base font-semibold text-on-accent">{t('home.newEntry')}</Text>
-        </Pressable>
-
-        <Text accessibilityRole="header" className="mt-8 font-serif text-xl text-text">
+        <Text accessibilityRole="header" className="mb-2 mt-6 font-title text-2xl text-text">
           {t('home.today')}
         </Text>
         {home?.today.length ? (
           home.today.map((entry) => (
-            <EntryRow key={entry.id} entry={entry} tags={home.tags.get(entry.id)} />
+            <EntryRow key={entry.id} entry={entry} tags={home.tags.get(entry.id)} lead="day" />
           ))
         ) : (
-          <Text className="mt-2 text-base text-muted">{home ? t('home.emptyToday') : ''}</Text>
+          <Text className="font-body mt-2 text-base text-muted">
+            {home ? t('home.emptyToday') : ''}
+          </Text>
         )}
 
-        <Text accessibilityRole="header" className="mt-8 font-serif text-xl text-text">
+        <Text accessibilityRole="header" className="mb-2 mt-6 font-title text-2xl text-text">
           {t('home.recent')}
         </Text>
         {home?.recent.length ? (
           home.recent.map((entry) => (
-            <EntryRow key={entry.id} entry={entry} tags={home.tags.get(entry.id)} showDate />
+            <EntryRow key={entry.id} entry={entry} tags={home.tags.get(entry.id)} lead="weekday" />
           ))
         ) : (
-          <Text className="mt-2 text-base text-muted">{home ? t('home.emptyRecent') : ''}</Text>
+          <Text className="font-body mt-2 text-base text-muted">
+            {home ? t('home.emptyRecent') : ''}
+          </Text>
         )}
       </ScrollView>
+
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push('/entry/new')}
+        className="mb-3 min-h-14 flex-row items-center gap-2 self-end rounded-full bg-accent px-6 active:opacity-80"
+      >
+        <PenLine color={colors.onAccent} size={20} />
+        <Text className="font-label text-base text-on-accent">{t('home.newEntry')}</Text>
+      </Pressable>
     </Screen>
   );
 }
