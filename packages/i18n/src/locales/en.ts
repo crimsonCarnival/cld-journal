@@ -33,6 +33,15 @@ export const en = {
     moveToTrash: 'Move to trash',
     droppedContent: 'Some formatting from a newer app version could not be shown and was removed.',
     notFound: 'This entry no longer exists.',
+    details: {
+      show: 'Mood, emotions and tags',
+      hide: 'Hide mood, emotions and tags',
+      emotions: 'Emotions',
+      tags: 'Tags',
+      addTag: 'Add a tag',
+      createTag: 'Create “{{name}}”',
+      removeTag: 'Remove tag {{name}}',
+    },
     status: {
       idle: '',
       dirty: 'Editing…',
