@@ -57,6 +57,20 @@ export const es: Resource = {
       saved: 'Guardado en este dispositivo',
       failed: 'No se pudo guardar. Tu texto sigue aquí; se reintentará.',
     },
+    bar: {
+      format: 'Formato',
+      add: 'Añadir',
+      done: 'Listo',
+    },
+    readOnlyNewer:
+      'Esta entrada se escribió con una versión más nueva de la app. Actualiza la app para editarla.',
+    selectionMenu: 'Editar selección',
+    clipboard: {
+      cut: 'Cortar',
+      copy: 'Copiar',
+      paste: 'Pegar',
+      selectAll: 'Seleccionar todo',
+    },
     toolbar: {
       bold: 'Negrita',
       italic: 'Cursiva',
@@ -206,6 +220,21 @@ export const es: Resource = {
     openFailed: 'No se pudo abrir el archivo. Revisa tu conexión e inténtalo de nuevo.',
     addFailed: 'No se pudo añadir el archivo. Inténtalo de nuevo.',
     filter: 'Con archivos',
+    count_one: '{{count}} archivo',
+    count_other: '{{count}} archivos',
+    addTitle: 'Añadir a esta entrada',
+    photoInText: 'Foto en el texto',
+    leaveTitle: '¿Abrir en otra app?',
+    leaveBody:
+      '{{name}} se compartirá con la app que elijas. Esa app puede guardar una copia, fuera del bloqueo de tu diario.',
+    leaveConfirm: 'Elegir una app',
+    openElsewhere: 'Abrir en otra app',
+    more: 'Más acciones',
+    position: '{{index}} de {{total}}',
+    close: 'Cerrar',
+    showInText: 'Mostrar en el texto',
+    downloading: 'Descargando…',
+    notHere: 'Aún no está en este dispositivo',
   },
   syncIssues: {
     title: 'Problemas de sincronización',
@@ -268,6 +297,7 @@ export const es: Resource = {
     unlock: 'Desbloquear',
   },
   exportScreen: {
+    photo: 'Foto',
     title: 'Exportar el diario',
     body: 'Guarda todas las entradas, incluida la papelera, en un archivo JSON (completo, para conservar o trasladar) y un archivo Markdown (para leer), además de copias de los archivos guardados en este dispositivo.',
     warning:

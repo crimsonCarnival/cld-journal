@@ -56,6 +56,20 @@ export const en = {
       saved: 'Saved on this device',
       failed: 'Could not save. Your text is still here; it will retry.',
     },
+    bar: {
+      format: 'Format',
+      add: 'Add',
+      done: 'Done',
+    },
+    readOnlyNewer:
+      'This entry was written with a newer version of the app. Update the app to edit it.',
+    selectionMenu: 'Edit selection',
+    clipboard: {
+      cut: 'Cut',
+      copy: 'Copy',
+      paste: 'Paste',
+      selectAll: 'Select all',
+    },
     toolbar: {
       bold: 'Bold',
       italic: 'Italic',
@@ -205,6 +219,21 @@ export const en = {
     openFailed: 'This file could not be opened. Check your connection and try again.',
     addFailed: 'The file could not be added. Try again.',
     filter: 'With files',
+    count_one: '{{count}} file',
+    count_other: '{{count}} files',
+    addTitle: 'Add to this entry',
+    photoInText: 'Photo in the text',
+    leaveTitle: 'Open in another app?',
+    leaveBody:
+      '{{name}} will be shared with the app you choose. That app can keep a copy, outside your journal’s lock.',
+    leaveConfirm: 'Choose an app',
+    openElsewhere: 'Open in another app',
+    more: 'More actions',
+    position: '{{index}} of {{total}}',
+    close: 'Close',
+    showInText: 'Show in text',
+    downloading: 'Downloading…',
+    notHere: 'Not on this device yet',
   },
   syncIssues: {
     title: 'Sync problems',
@@ -266,6 +295,7 @@ export const en = {
     unlock: 'Unlock',
   },
   exportScreen: {
+    photo: 'Photo',
     title: 'Export journal',
     body: 'Saves every entry, including the trash, as a JSON file (complete, for keeping or moving) and a Markdown file (for reading), plus copies of the files stored on this device.',
     warning:
