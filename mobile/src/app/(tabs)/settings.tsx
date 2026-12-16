@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import {
   Check,
   CircleAlert,
+  Download,
   CircleUserRound,
   CloudSync,
   LogOut,
@@ -11,17 +12,79 @@ import {
   Sun,
   Tags,
   Trash2,
+  UserX,
 } from 'lucide-react-native';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 
 import { LinkRow, Screen, SectionTitle } from '@/components/screen';
+import { setAppLock, useAppLock } from '@/services/app-lock';
 import { useAuth } from '@/services/auth';
 import { signOutAndWipe, useData } from '@/services/data-provider';
 import { useSyncStatus } from '@/services/sync-status';
 import { unsyncedCount } from '@/storage/outbox';
 import { usePreferences } from '@/stores/preferences';
 import { useTheme } from '@/theme/theme-provider';
+
+function PrivacySection() {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const data = useData();
+  const enabled = useAppLock((s) => s.enabled === true);
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const toggle = async (on: boolean) => {
+    if (!data || busy) return;
+    setBusy(true);
+    setMessage(null);
+    const result = await setAppLock(data.userId, on, {
+      message: t('appLock.prompt'),
+      cancel: t('common.cancel'),
+    });
+    if (result === 'noScreenLock') setMessage(t('privacy.noScreenLock'));
+    if (result === 'unavailable') setMessage(t('privacy.lockUnavailable'));
+    setBusy(false);
+  };
+
+  return (
+    <View>
+      <SectionTitle>{t('privacy.title')}</SectionTitle>
+      <View className="border-t border-border">
+        <View className="min-h-16 flex-row items-center gap-3 border-b border-border px-1 py-3">
+          <View className="flex-1 gap-1">
+            <Text className="font-body text-lg text-text">{t('privacy.lock')}</Text>
+            <Text className="font-body text-sm text-muted">{t('privacy.lockHelp')}</Text>
+            <Text className="font-body text-sm text-muted">{t('privacy.lockOnDevice')}</Text>
+            {message ? (
+              <Text accessibilityLiveRegion="polite" className="font-body text-sm text-danger">
+                {message}
+              </Text>
+            ) : null}
+          </View>
+          <Switch
+            accessibilityLabel={t('privacy.lock')}
+            value={enabled}
+            disabled={busy}
+            onValueChange={(on) => void toggle(on)}
+            trackColor={{ true: colors.accent, false: colors.border }}
+          />
+        </View>
+        <LinkRow
+          icon={Download}
+          label={t('privacy.export')}
+          onPress={() => router.push('/export')}
+        />
+        <LinkRow
+          icon={UserX}
+          label={t('privacy.deleteAccount')}
+          onPress={() => router.push('/delete-account')}
+        />
+      </View>
+    </View>
+  );
+}
 
 function AccountSection() {
   const { t, i18n } = useTranslation();
@@ -184,6 +247,7 @@ export default function SettingsScreen() {
           />
           <LinkRow icon={Trash2} label={t('trash.open')} onPress={() => router.push('/trash')} />
         </View>
+        <PrivacySection />
         <AccountSection />
       </ScrollView>
     </Screen>
