@@ -145,6 +145,8 @@ export default function SettingsScreen() {
           onSelect={setLanguage}
         />
         <View className="mt-6">
+          <TextButton label={t('tagManager.open')} onPress={() => router.push('/tags')} />
+          <TextButton label={t('moodHistory.open')} onPress={() => router.push('/mood-history')} />
           <TextButton label={t('trash.open')} onPress={() => router.push('/trash')} />
         </View>
         <AccountSection />
