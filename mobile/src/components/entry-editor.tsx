@@ -2,20 +2,31 @@ import {
   CoreBridge,
   DEFAULT_TOOLBAR_ITEMS,
   PlaceholderBridge,
-  RichText,
   TenTapStartKit,
   Toolbar,
   useEditorBridge,
   type ToolbarItem,
 } from '@10play/tentap-editor';
-import { EMPTY_DOC, isEmptyDoc, sanitizeDoc, type EmotionKey, type MoodLevel } from '@journal/core';
+import {
+  attachmentSrc,
+  EMPTY_DOC,
+  fromEditorDoc,
+  imageAttachmentIds,
+  isEmptyDoc,
+  sanitizeDoc,
+  toEditorDoc,
+  withoutImagesOf,
+  type EmotionKey,
+  type MoodLevel,
+} from '@journal/core';
 import { randomUUID } from 'expo-crypto';
 import { router, usePreventRemove } from 'expo-router';
-import { Star, Tag as TagIcon, Trash2, X } from 'lucide-react-native';
+import { Check, Plus, Star, Tag as TagIcon, Trash2, X } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AppState,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -26,11 +37,16 @@ import {
 } from 'react-native';
 import { ScreenFrame } from '@/components/screen';
 
-import { EntryAttachments } from '@/components/entry-attachments';
+import { AddSheet, AttachmentStrip, useEntryAttachments } from '@/components/entry-attachments';
 import { EntryDetails } from '@/components/entry-details';
+import { RichTextWithSelectionMenu } from '@/components/selection-menu';
 import { deviceTimeZone } from '@/lib/format';
+import { scrollToImageScript } from '@/lib/selection-menu';
+import { deleteDisplayCopy, displayUri } from '@/services/attachment-files';
+import { photoPlaceholder } from '@/services/inline-photos';
 import { createAutosave, type Autosave, type AutosaveStatus } from '@/services/autosave';
 import { useData } from '@/services/data-provider';
+import { useEditorRequests } from '@/stores/editor-requests';
 import { getEntryEmotions, setEntryEmotions } from '@/storage/emotions';
 import { createEntry, moveToTrash, updateEntry, type Entry } from '@/storage/entries';
 import type { SqlDb } from '@/storage/sql';
@@ -76,9 +92,11 @@ type Props = {
   initial: Entry | null;
   /** New entries only: when the entry is about. Defaults to when it was opened. */
   journalAt?: string;
+  /** Display copies (data: URIs) of the photos in the text, by attachment id (ADR 0002). */
+  inlinePhotos?: Record<string, string>;
 };
 
-export function EntryEditor({ db, syncSoon, entryId, initial, journalAt }: Props) {
+export function EntryEditor({ db, syncSoon, entryId, initial, journalAt, inlinePhotos }: Props) {
   const { t } = useTranslation();
   const { colors, scheme } = useTheme();
 
@@ -92,6 +110,13 @@ export function EntryEditor({ db, syncSoon, entryId, initial, journalAt }: Props
   const [isCreated, setIsCreated] = useState(initial !== null);
   const autosaveRef = useRef<Autosave<Patch> | null>(null);
 
+  const readOnly = initial?.readOnly ?? false;
+  const [formatting, setFormatting] = useState(false);
+  const [adding, setAdding] = useState(false);
+  // Display copies by attachment id; a ref because it only feeds setContent and inserts.
+  const displays = useRef<Record<string, string>>({ ...inlinePhotos });
+  const placeholder = photoPlaceholder(t('attachments.notHere'), colors.secondary, colors.muted);
+  const display = (id: string) => displays.current[id] ?? placeholder;
   const [showDetails, setShowDetails] = useState(false);
   const [mood, setMood] = useState<MoodLevel | null>(initial?.mood ?? null);
   const [emotions, setEmotions] = useState<EmotionKey[]>([]);
@@ -118,9 +143,12 @@ export function EntryEditor({ db, syncSoon, entryId, initial, journalAt }: Props
 
   const editor = useEditorBridge({
     ...editorThemeOptions(scheme, colors),
-    initialContent: initial?.contentJson ?? EMPTY_DOC,
+    // The first content reads the prop: refs must not be read during render.
+    initialContent: initial
+      ? toEditorDoc(initial.contentJson, (id) => inlinePhotos?.[id] ?? placeholder)
+      : EMPTY_DOC,
     autofocus: initial === null,
-    avoidIosKeyboard: true,
+    editable: !readOnly,
     bridgeExtensions: [
       ...TenTapStartKit,
       PlaceholderBridge.configureExtension({ placeholder: t('editor.placeholder') }),
@@ -145,7 +173,9 @@ export function EntryEditor({ db, syncSoon, entryId, initial, journalAt }: Props
         // Creating reads the content even without a content change, so an
         // entry created for its mood still gets any text typed before.
         const contentJson =
-          patch.content || !created.current ? sanitizeDoc(await editor.getJSON()).doc : undefined;
+          patch.content || !created.current
+            ? sanitizeDoc(fromEditorDoc(await editor.getJSON())).doc
+            : undefined;
         const newTitle = patch.title === undefined ? undefined : patch.title.trim() || null;
 
         if (!created.current) {
@@ -270,6 +300,59 @@ export function EntryEditor({ db, syncSoon, entryId, initial, journalAt }: Props
     if (!tags.some((assigned) => assigned.id === tag.id)) applyTags([...tags, tag]);
   };
 
+  /** A file was removed from the strip: drop the photos in the text that showed it. */
+  const dropInlinePhoto = async (id: string) => {
+    if (userId) deleteDisplayCopy(userId, id);
+    delete displays.current[id];
+    const stored = sanitizeDoc(fromEditorDoc(await editor.getJSON())).doc;
+    if (!imageAttachmentIds(stored).includes(id)) return;
+    // setContent reports a change, which autosave picks up.
+    editor.setContent(toEditorDoc(withoutImagesOf(stored, id), display));
+  };
+
+  const attachments = useEntryAttachments({
+    db,
+    userId: userId ?? '',
+    entryId,
+    withEntry,
+    syncSoon,
+    onRemoved: (id) => void dropInlinePhoto(id).catch(() => undefined),
+  });
+
+  const pick = async (kind: 'inlinePhoto' | 'photo' | 'file') => {
+    setAdding(false);
+    const added = await attachments.add(kind === 'file' ? 'file' : 'photo');
+    if (!added || kind !== 'inlinePhoto' || !userId) return;
+    // Without a display copy the photo still lands in the strip; the text is left alone.
+    const uri = await displayUri(userId, added.id, added.localName).catch(() => null);
+    if (!uri) return;
+    displays.current[added.id] = uri;
+    editor.insertContent({
+      type: 'image',
+      attrs: { src: uri, alt: added.originalFilename, title: attachmentSrc(added.id) },
+    });
+  };
+
+  const openPhoto = (id: string) =>
+    router.push({ pathname: '/attachment/[id]', params: { id, entryId } });
+
+  // Requests from the photo viewer: scroll to a photo, or drop a removed one.
+  const showInText = useEditorRequests((state) => state.showInText);
+  const removedInViewer = useEditorRequests((state) => state.removed);
+  const clearRequests = useEditorRequests((state) => state.clear);
+  const { reload: reloadAttachments } = attachments;
+  useEffect(() => {
+    if (!showInText && !removedInViewer) return;
+    if (showInText) editor.injectJS(scrollToImageScript(showInText));
+    if (removedInViewer) {
+      void dropInlinePhoto(removedInViewer).catch(() => undefined);
+      void reloadAttachments();
+    }
+    clearRequests();
+    // dropInlinePhoto reads refs and the editor only; it need not re-run the effect.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor, showInText, removedInViewer, clearRequests, reloadAttachments]);
+
   return (
     <ScreenFrame paper>
       <View className="mx-3 mt-2 flex-row items-center overflow-hidden rounded-xl border border-glass-edge px-1">
@@ -323,7 +406,13 @@ export function EntryEditor({ db, syncSoon, entryId, initial, journalAt }: Props
         ) : null}
       </View>
 
-      {initial && initial.droppedContent > 0 ? (
+      {readOnly ? (
+        <Text className="font-body mx-5 mb-2 rounded-lg bg-secondary p-3 text-sm text-text">
+          {t('editor.readOnlyNewer')}
+        </Text>
+      ) : null}
+
+      {initial && initial.droppedContent > 0 && !readOnly ? (
         <Text className="font-body mx-5 mb-2 rounded-lg bg-secondary p-3 text-sm text-text">
           {t('editor.droppedContent')}
         </Text>
@@ -338,6 +427,7 @@ export function EntryEditor({ db, syncSoon, entryId, initial, journalAt }: Props
         placeholder={t('editor.titlePlaceholder')}
         placeholderTextColor={colors.muted}
         maxLength={200}
+        editable={!readOnly}
         returnKeyType="next"
         onSubmitEditing={() => editor.focus('start')}
         className={`px-5 font-title text-text ${compact ? 'py-1 text-xl' : 'py-2 text-[28px]'}`}
@@ -358,28 +448,77 @@ export function EntryEditor({ db, syncSoon, entryId, initial, journalAt }: Props
             onAddTag={(name) => void addTag(name).catch(() => undefined)}
             onRemoveTag={(tagId) => applyTags(tags.filter((tag) => tag.id !== tagId))}
           />
-          {userId ? (
-            <EntryAttachments
-              db={db}
-              userId={userId}
-              entryId={entryId}
-              withEntry={withEntry}
-              syncSoon={syncSoon}
-            />
-          ) : null}
         </ScrollView>
       ) : null}
 
-      <View className="flex-1">
-        <RichText editor={editor} />
-      </View>
+      {userId && !compact ? <AttachmentStrip attachments={attachments} userId={userId} /> : null}
 
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="absolute bottom-0 w-full"
+        className="flex-1"
       >
-        <Toolbar editor={editor} items={toolbarItems} />
+        <RichTextWithSelectionMenu editor={editor} onImageTap={openPhoto} readOnly={readOnly} />
+        {readOnly ? null : formatting ? (
+          <View className="flex-row items-center border-t border-border bg-surface">
+            <View className="flex-1">
+              <Toolbar editor={editor} items={toolbarItems} hidden={false} />
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setFormatting(false)}
+              className="min-h-12 flex-row items-center gap-1 px-4 active:opacity-60"
+            >
+              <Check color={colors.text} size={18} />
+              <Text className="font-label text-base text-text">{t('editor.bar.done')}</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <View className="flex-row items-center gap-2 border-t border-border bg-surface px-3 py-1.5">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('editor.bar.format')}
+              onPress={() => setFormatting(true)}
+              className="min-h-11 flex-row items-center gap-2 rounded-full bg-secondary px-4 active:opacity-70"
+            >
+              <Text className="font-title text-base text-text">Aa</Text>
+              {compact ? null : (
+                <Text className="font-label text-sm text-text">{t('editor.bar.format')}</Text>
+              )}
+            </Pressable>
+            {userId ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('editor.bar.add')}
+                onPress={() => setAdding(true)}
+                className="min-h-11 flex-row items-center gap-2 rounded-full bg-secondary px-4 active:opacity-70"
+              >
+                <Plus color={colors.text} size={18} />
+                {compact ? null : (
+                  <Text className="font-label text-sm text-text">{t('editor.bar.add')}</Text>
+                )}
+              </Pressable>
+            ) : null}
+            <View className="flex-1" />
+            {compact && attachments.items.length > 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => Keyboard.dismiss()}
+                className="min-h-11 justify-center rounded-full bg-secondary px-4 active:opacity-70"
+              >
+                <Text className="font-label text-sm text-text">
+                  {t('attachments.count', { count: attachments.items.length })}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        )}
       </KeyboardAvoidingView>
+      <AddSheet
+        visible={adding}
+        busy={attachments.busy}
+        onClose={() => setAdding(false)}
+        onPick={(kind) => void pick(kind).catch(() => undefined)}
+      />
     </ScreenFrame>
   );
 }

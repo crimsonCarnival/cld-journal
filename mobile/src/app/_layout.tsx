@@ -48,6 +48,7 @@ function RootNavigator() {
           options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
         />
         <Stack.Screen name="entry/[id]" />
+        <Stack.Screen name="attachment/[id]" options={{ animation: 'fade' }} />
         <Stack.Screen name="trash" />
         <Stack.Screen name="sync-issues" />
         <Stack.Screen name="export" />

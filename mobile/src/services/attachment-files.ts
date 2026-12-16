@@ -111,6 +111,51 @@ export function sweepLocalFiles(userId: string, referenced: Set<string>): void {
 export function deleteAccountFiles(userId: string): void {
   const dir = folder(userId);
   if (dir.exists) dir.delete();
+  const displays = displayFolder(userId);
+  if (displays.exists) displays.delete();
+}
+
+// Display copies for photos inside the text (ADR 0002): at most 1280 px, JPEG.
+// A cache: kept apart from the originals (the sweep above would delete them),
+// rebuilt from the original whenever the OS clears it.
+const DISPLAY_MAX = 1280;
+const displayFolder = (userId: string) => new Directory(Paths.cache, 'display', userId);
+
+/**
+ * A data: URI of the photo's display copy, or null when the original is not on
+ * this device. The WebView gets this, never a file path (no file access).
+ */
+export async function displayUri(
+  userId: string,
+  attachmentId: string,
+  localName: string | null,
+): Promise<string | null> {
+  const cached = new File(displayFolder(userId), `${attachmentId}.jpg`);
+  if (!cached.exists) {
+    if (!localName || !localFile(userId, localName).exists) return null;
+    const source = localFile(userId, localName).uri;
+    const original = await ImageManipulator.manipulate(source).renderAsync();
+    const { width, height } = original;
+    const rendered =
+      Math.max(width, height) > DISPLAY_MAX
+        ? await ImageManipulator.manipulate(source)
+            .resize(width >= height ? { width: DISPLAY_MAX } : { height: DISPLAY_MAX })
+            .renderAsync()
+        : original;
+    const saved = new File(
+      (await rendered.saveAsync({ format: SaveFormat.JPEG, compress: 0.8 })).uri,
+    );
+    const dir = displayFolder(userId);
+    if (!dir.exists) dir.create({ intermediates: true });
+    saved.move(cached);
+  }
+  return `data:image/jpeg;base64,${await cached.base64()}`;
+}
+
+/** Drops a removed photo's display copy. */
+export function deleteDisplayCopy(userId: string, attachmentId: string): void {
+  const cached = new File(displayFolder(userId), `${attachmentId}.jpg`);
+  if (cached.exists) cached.delete();
 }
 
 /** Downloads a stored file into the account's folder and returns its local name. */
