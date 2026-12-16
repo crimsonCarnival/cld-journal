@@ -198,7 +198,9 @@ export const es: Resource = {
     empty: 'Ese archivo está vacío.',
     unreadableImage:
       'No se pudo leer esta foto, así que no se pudieron quitar sus datos de ubicación. No se añadió.',
-    unsupportedType: 'Añade fotos (JPEG, PNG, WebP, HEIC, GIF), PDF o archivos de texto.',
+    unsupportedType: 'Añade fotos (JPEG, PNG, WebP, GIF), PDF o archivos de texto.',
+    heicNotYet:
+      'Aún no se pueden añadir fotos HEIC, porque no se pueden quitar sus datos de ubicación. Añade la foto como JPEG.',
     openFailed: 'No se pudo abrir el archivo. Revisa tu conexión e inténtalo de nuevo.',
     addFailed: 'No se pudo añadir el archivo. Inténtalo de nuevo.',
     filter: 'Con archivos',
