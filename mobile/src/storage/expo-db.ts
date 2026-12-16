@@ -1,6 +1,7 @@
 import * as SQLite from 'expo-sqlite';
 
 import { migrate } from './schema';
+import { syncEmotionTerms } from './search';
 import type { SqlDb } from './sql';
 
 // `txn` inside withExclusiveTransactionAsync is a SQLiteDatabase subclass.
@@ -37,6 +38,7 @@ export async function openUserDb(userId: string): Promise<SqlDb> {
   await raw.execAsync('PRAGMA journal_mode = WAL;');
   const db = wrap(raw, false);
   await migrate(db);
+  await syncEmotionTerms(db);
   return db;
 }
 
