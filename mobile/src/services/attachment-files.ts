@@ -28,7 +28,10 @@ export type ImportedFile = {
 
 export type ImportResult =
   | { ok: true; file: ImportedFile }
-  | { ok: false; problem: 'tooLarge' | 'empty' | 'unsupportedType' | 'unreadableImage' };
+  | {
+      ok: false;
+      problem: 'tooLarge' | 'empty' | 'unsupportedType' | 'unreadableImage' | 'heicNotYet';
+    };
 
 /**
  * Copies a picked file into the account's folder, removing photo metadata on
@@ -39,6 +42,11 @@ export async function importFile(userId: string, id: string, picked: File): Prom
   const mimeType = attachmentMimeType(picked.name, picked.type);
   const problem = attachmentProblem(picked.size, mimeType);
   if (problem || !mimeType) return { ok: false, problem: problem ?? 'unsupportedType' };
+  // HEIC needs a re-encode to lose its location data, and the module for that
+  // (expo-image-manipulator) is not installed yet. Refuse rather than upload it.
+  if (mimeType === 'image/heic' || mimeType === 'image/heif') {
+    return { ok: false, problem: 'heicNotYet' };
+  }
 
   const dir = folder(userId);
   dir.create({ intermediates: true, idempotent: true });

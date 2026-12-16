@@ -197,7 +197,9 @@ export const en = {
     empty: 'That file is empty.',
     unreadableImage:
       'This photo could not be read, so its location data could not be removed. It was not added.',
-    unsupportedType: 'Add photos (JPEG, PNG, WebP, HEIC, GIF), PDFs or text files.',
+    unsupportedType: 'Add photos (JPEG, PNG, WebP, GIF), PDFs or text files.',
+    heicNotYet:
+      'HEIC photos can’t be added yet, because their location data can’t be removed. Add the photo as a JPEG instead.',
     openFailed: 'This file could not be opened. Check your connection and try again.',
     addFailed: 'The file could not be added. Try again.',
     filter: 'With files',

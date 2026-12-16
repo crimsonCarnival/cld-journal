@@ -39,10 +39,11 @@ Only `expo-file-system` (in Expo Go). Its SDK 58 `File` API also covers the
 system file picker (`File.pickFileAsync`) and opening a file (`preview`), so
 `expo-document-picker` and `expo-sharing` are not needed.
 
+`expo-local-authentication` is installed (app lock).
+
 `expo-image-picker` (photo library grid, camera) and `expo-image-manipulator`
-are **not installed**: pnpm fails with `EPERM` renaming
-`expo-image-loader` on this machine (2026-12-16), every time, on that one
-package. Photos are picked through the system file picker meanwhile. Install
+are **not installed**: pnpm fails with `EPERM` renaming their unpacked
+folders on this machine (2026-12-16), every time, on those packages. Photos are picked through the system file picker meanwhile. Install
 them with Metro stopped, one at a time:
 `pnpm add <pkg>@<version from expo/bundledNativeModules.json> --network-concurrency 1 --child-concurrency 1`.
 
@@ -113,9 +114,13 @@ One migration replacing `search_entries()` so it also matches
 
 ## Known gaps
 
-- HEIC/HEIF photos keep their metadata (location included): stripping them
-  needs a re-encode. iPhones save HEIC by default; Android phones save JPEG.
-  Fix with `expo-image-manipulator` once it installs.
+- HEIC/HEIF photos are refused on import: their metadata (location included)
+  can only be removed by re-encoding, and `expo-image-manipulator` does not
+  install yet. iPhones save HEIC by default (Settings > Camera > Formats >
+  Most Compatible saves JPEG). Convert to JPEG with the manipulator once it
+  installs, then accept HEIC again.
+- GIF is accepted unchanged. GIF has no EXIF, but an XMP application block
+  could carry location; rare in practice, not stripped.
 - No camera capture and no photo-grid picker until `expo-image-picker`
   installs (see Dependencies).
 - No upload progress, only per-file state.
