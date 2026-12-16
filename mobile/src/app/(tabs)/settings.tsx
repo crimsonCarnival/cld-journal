@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import {
   Check,
+  CircleAlert,
   CircleUserRound,
   CloudSync,
   LogOut,
@@ -27,7 +28,8 @@ function AccountSection() {
   const { session } = useAuth();
   const { colors } = useTheme();
   const data = useData();
-  const { status, lastSyncedAt, unsynced } = useSyncStatus();
+  const { status, lastSyncedAt, unsynced, conflicts, refused } = useSyncStatus();
+  const issues = conflicts + refused;
 
   const signOut = async () => {
     if (!data) return;
@@ -83,6 +85,13 @@ function AccountSection() {
         <CloudSync color={colors.onAccent} size={28} />
         <Text className="shrink font-label text-xl text-on-accent">{t('settings.syncNow')}</Text>
       </Pressable>
+      {issues > 0 ? (
+        <LinkRow
+          icon={CircleAlert}
+          label={t('syncIssues.open', { count: issues })}
+          onPress={() => router.push('/sync-issues')}
+        />
+      ) : null}
       <Pressable
         accessibilityRole="button"
         onPress={() => void signOut()}

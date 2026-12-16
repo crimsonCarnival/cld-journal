@@ -7,8 +7,10 @@ type SyncStatusState = {
   lastSyncedAt: string | null;
   /** Local changes the server does not have yet. */
   unsynced: number;
-  /** Conflicts recorded in the last sync (resolution UI: milestone 6). */
+  /** Saved conflict copies waiting for the user (app/sync-issues.tsx). */
   conflicts: number;
+  /** Queued changes the server refused, parked until retried or discarded. */
+  refused: number;
 };
 
 export const useSyncStatus = create<SyncStatusState>()(() => ({
@@ -16,4 +18,5 @@ export const useSyncStatus = create<SyncStatusState>()(() => ({
   lastSyncedAt: null,
   unsynced: 0,
   conflicts: 0,
+  refused: 0,
 }));
