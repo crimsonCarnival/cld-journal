@@ -1,5 +1,6 @@
 import {
   CONTENT_SCHEMA_VERSION,
+  contentSchemaVersionOf,
   EMPTY_DOC,
   localDateOf,
   plainTextOf,
@@ -29,10 +30,12 @@ export type Entry = {
   revision: number;
   /** Content dropped on load because this app version does not support it. */
   droppedContent: number;
+  /** Written by a newer app version (ADR 0002): shown, never saved by this one. */
+  readOnly: boolean;
 };
 
 /** Summary for lists: no document, just a preview. */
-export type EntrySummary = Omit<Entry, 'contentJson' | 'droppedContent'>;
+export type EntrySummary = Omit<Entry, 'contentJson' | 'droppedContent' | 'readOnly'>;
 
 type Row = {
   id: string;
@@ -79,8 +82,8 @@ export function toSummary(row: SummaryRow): EntrySummary {
 }
 
 export async function getEntry(db: SqlDb, id: string): Promise<Entry | null> {
-  const row = await db.first<Row>(
-    `SELECT ${SUMMARY_COLUMNS}, content_json FROM journal_entries WHERE id = ?`,
+  const row = await db.first<Row & { content_schema_version: number }>(
+    `SELECT ${SUMMARY_COLUMNS}, content_json, content_schema_version FROM journal_entries WHERE id = ?`,
     [id],
   );
   if (!row) return null;
@@ -91,7 +94,12 @@ export async function getEntry(db: SqlDb, id: string): Promise<Entry | null> {
     // Corrupt local JSON: sanitizeDoc turns it into an empty doc and counts it.
   }
   const { doc, dropped } = sanitizeDoc(parsed);
-  return { ...toSummary(row), contentJson: doc, droppedContent: dropped };
+  return {
+    ...toSummary(row),
+    contentJson: doc,
+    droppedContent: dropped,
+    readOnly: row.content_schema_version > CONTENT_SCHEMA_VERSION,
+  };
 }
 
 /** Filters shared by the timeline, calendar and search. All of them must match. */
@@ -249,7 +257,7 @@ export async function createEntry(db: SqlDb, input: NewEntry): Promise<void> {
     title: input.title ?? null,
     content_json: contentJson,
     content_text: plainTextOf(contentJson),
-    content_schema_version: CONTENT_SCHEMA_VERSION,
+    content_schema_version: contentSchemaVersionOf(contentJson),
     journal_at: journalAt,
     entry_timezone: input.entryTimezone,
     mood: input.mood ?? null,
@@ -267,7 +275,7 @@ export async function createEntry(db: SqlDb, input: NewEntry): Promise<void> {
         server.title,
         JSON.stringify(contentJson),
         server.content_text,
-        CONTENT_SCHEMA_VERSION,
+        server.content_schema_version,
         journalAt,
         server.entry_timezone,
         localDateOf(new Date(journalAt), server.entry_timezone),
@@ -322,7 +330,7 @@ async function updateInTransaction(tx: SqlDb, id: string, patch: EntryPatch) {
   if (patch.contentJson !== undefined) {
     set('content_json', JSON.stringify(patch.contentJson), patch.contentJson);
     set('content_text', plainTextOf(patch.contentJson));
-    set('content_schema_version', CONTENT_SCHEMA_VERSION);
+    set('content_schema_version', contentSchemaVersionOf(patch.contentJson));
   }
   if (patch.journalAt !== undefined) set('journal_at', utc(patch.journalAt));
   if (patch.entryTimezone !== undefined) set('entry_timezone', patch.entryTimezone);
@@ -383,7 +391,7 @@ async function isBlank(tx: SqlDb, id: string) {
  EXISTS (SELECT 1 FROM entry_emotions WHERE entry_id = ?) OR
  EXISTS (SELECT 1 FROM attachments WHERE entry_id = ?) OR
  EXISTS (SELECT 1 FROM conflicts WHERE table_name = 'journal_entries' AND row_key = ?) OR
- EXISTS (SELECT 1 FROM journal_entries WHERE id = ? AND content_schema_version <> ?)`,
+ EXISTS (SELECT 1 FROM journal_entries WHERE id = ? AND content_schema_version > ?)`,
     [id, id, id, rowKey('journal_entries', { id }), id, CONTENT_SCHEMA_VERSION],
   );
   return !protectedData;

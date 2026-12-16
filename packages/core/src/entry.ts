@@ -3,8 +3,12 @@ import { z } from 'zod';
 import { isValidTimeZone } from './dates';
 import { EMOTION_KEYS, MOOD_LEVELS } from './mood';
 
-/** Bumped when the stored rich-text JSON shape changes incompatibly. */
-export const CONTENT_SCHEMA_VERSION = 1;
+/**
+ * The newest rich-text JSON shape this client understands. Each document is
+ * stored with the lowest version that can hold it (`contentSchemaVersionOf`);
+ * a client opens documents above this version read-only (ADR 0002).
+ */
+export const CONTENT_SCHEMA_VERSION = 2;
 
 export const ENTRY_TITLE_MAX_LENGTH = 200;
 

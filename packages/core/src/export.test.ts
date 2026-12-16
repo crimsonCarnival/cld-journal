@@ -12,6 +12,16 @@ const text = (t: string, ...marks: string[]) => ({
 });
 
 describe('docToMarkdown', () => {
+  it('stands in for a photo with its label and name', () => {
+    const photo = (alt?: string) => ({
+      type: 'image',
+      attrs: { src: 'attachment:0b9e5f3c-6a1d-4c2e-9f7a-1b2c3d4e5f60', ...(alt && { alt }) },
+    });
+    expect(docToMarkdown(doc(photo('bridge.jpg'), photo()), 'Foto')).toBe(
+      '\\[Foto: bridge.jpg\\]\n\n\\[Foto\\]',
+    );
+  });
+
   it('converts blocks and marks', () => {
     const md = docToMarkdown(
       doc(
@@ -103,6 +113,7 @@ describe('exports', () => {
         emotions: 'Emotions',
         tags: 'Tags',
         files: 'Files',
+        photo: 'Photo',
         inTrash: 'In the trash',
         formatDate: (e) => e.entryDate,
       },

@@ -89,6 +89,36 @@ describe('updateEntry', () => {
   });
 });
 
+describe('content schema version (ADR 0002)', () => {
+  const base = { id: id(1), journalAt: '2026-12-09T10:00:00Z', entryTimezone: 'UTC' };
+  const withPhoto: RichTextDoc = {
+    type: 'doc',
+    content: [{ type: 'image', attrs: { src: `attachment:${id(9)}` } }],
+  };
+  const version = async () =>
+    (await db.first<{ v: number }>('SELECT content_schema_version AS v FROM journal_entries'))?.v;
+
+  it('stores 1 without photos and 2 with one, both locally and in the queued op', async () => {
+    await createEntry(db, { ...base, contentJson: doc('a') });
+    expect(await version()).toBe(1);
+    await db.run('DELETE FROM outbox');
+    await updateEntry(db, base.id, { contentJson: withPhoto });
+    expect(await version()).toBe(2);
+    expect((await nextDue(db, Date.now()))?.op).toMatchObject({
+      patch: { content_schema_version: 2 },
+    });
+  });
+
+  it('opens an entry from a newer app version read-only and keeps it out of blank cleanup', async () => {
+    await createEntry(db, base);
+    expect((await getEntry(db, base.id))?.readOnly).toBe(false);
+    await db.run('UPDATE journal_entries SET content_schema_version = 3');
+    expect((await getEntry(db, base.id))?.readOnly).toBe(true);
+    await moveToTrash(db, base.id);
+    expect((await getEntry(db, base.id))?.deletedAt).toBeTruthy();
+  });
+});
+
 describe('trash', () => {
   const blank = { id: id(1), journalAt: '2026-12-09T10:00:00Z', entryTimezone: 'UTC' };
   it('discards a blank local draft and cancels the insert', async () => {

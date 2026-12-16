@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { isEmptyDoc, isSafeHref, plainTextOf, sanitizeDoc } from './content';
+import {
+  contentSchemaVersionOf,
+  fromEditorDoc,
+  imageAttachmentIds,
+  isEmptyDoc,
+  isSafeHref,
+  plainTextOf,
+  sanitizeDoc,
+  toEditorDoc,
+  withoutImagesOf,
+} from './content';
 import { EMPTY_DOC } from './entry';
 
 const p = (...content: unknown[]) => ({ type: 'paragraph', content });
@@ -138,5 +148,69 @@ describe('plainTextOf', () => {
   it('treats a document without text as empty', () => {
     expect(isEmptyDoc(EMPTY_DOC)).toBe(true);
     expect(isEmptyDoc({ type: 'doc', content: [p(t('  x '))] })).toBe(false);
+  });
+});
+
+const ID = '0b9e5f3c-6a1d-4c2e-9f7a-1b2c3d4e5f60';
+const img = (attrs: Record<string, unknown>) => ({ type: 'image', attrs });
+
+describe('inline photos (ADR 0002)', () => {
+  it('keeps an image that references an attachment, with a trimmed alt', () => {
+    const { doc, dropped } = sanitizeDoc({
+      type: 'doc',
+      content: [img({ src: `attachment:${ID}`, alt: ' bridge.jpg ', title: 'x', width: 9 })],
+    });
+    expect(dropped).toBe(0);
+    expect(doc.content).toEqual([img({ src: `attachment:${ID}`, alt: 'bridge.jpg' })]);
+  });
+
+  it.each([
+    'https://tracker.example/p.gif',
+    'data:image/png;base64,AAAA',
+    'file:///etc/x',
+    'attachment:nope',
+  ])('drops an image whose src is %s', (src) => {
+    const { doc, dropped } = sanitizeDoc({ type: 'doc', content: [img({ src }), p(t('a'))] });
+    expect(dropped).toBe(1);
+    expect(doc.content).toEqual([p(t('a'))]);
+  });
+
+  it('maps to the editor form and back without losing the reference', () => {
+    const stored = {
+      type: 'doc' as const,
+      content: [p(t('a')), img({ src: `attachment:${ID}`, alt: 'b' })],
+    };
+    const editor = toEditorDoc(stored, (id) => `data:image/jpeg;base64,${id.length}`);
+    expect(editor.content?.[1]).toEqual(
+      img({ src: 'data:image/jpeg;base64,36', alt: 'b', title: `attachment:${ID}` }),
+    );
+    // The editor sends the data: URI back; the title restores the reference.
+    expect(sanitizeDoc(fromEditorDoc(editor)).doc).toEqual(stored);
+  });
+
+  it('drops an edited image that lost its reference', () => {
+    const edited = { type: 'doc', content: [img({ src: 'data:image/png;base64,AAAA' })] };
+    expect(sanitizeDoc(fromEditorDoc(edited)).dropped).toBe(1);
+  });
+
+  it('lists references, removes them by attachment, and sets the schema version', () => {
+    const doc = sanitizeDoc({
+      type: 'doc',
+      content: [{ type: 'blockquote', content: [img({ src: `attachment:${ID}` })] }, p(t('a'))],
+    }).doc;
+    expect(imageAttachmentIds(doc)).toEqual([ID]);
+    expect(contentSchemaVersionOf(doc)).toBe(2);
+    const without = withoutImagesOf(doc, ID);
+    expect(imageAttachmentIds(without)).toEqual([]);
+    expect(contentSchemaVersionOf(without)).toBe(1);
+    expect(contentSchemaVersionOf(EMPTY_DOC)).toBe(1);
+  });
+
+  it('adds no text for search', () => {
+    const doc = {
+      type: 'doc' as const,
+      content: [p(t('a')), img({ src: `attachment:${ID}`, alt: 'b' })],
+    };
+    expect(plainTextOf(doc)).toBe('a');
   });
 });

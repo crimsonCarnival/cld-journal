@@ -45,6 +45,7 @@ export default function ExportScreen() {
         emotions: t('exportScreen.emotions'),
         tags: t('exportScreen.tags'),
         files: t('exportScreen.files'),
+        photo: t('exportScreen.photo'),
         inTrash: t('exportScreen.inTrash'),
         formatDate: (entry) => dateFormat.format(new Date(entry.journalAt)),
       });

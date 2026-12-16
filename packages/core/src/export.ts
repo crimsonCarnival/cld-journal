@@ -83,7 +83,7 @@ const indent = (text: string, prefix: string) =>
     .map((line) => (line ? prefix + line : line))
     .join('\n');
 
-function block(node: Node): string {
+function block(node: Node, photoLabel: string): string {
   const children = node.content ?? [];
   switch (node.type) {
     case 'paragraph':
@@ -93,9 +93,13 @@ function block(node: Node): string {
       return '#'.repeat(level) + ' ' + inline(children);
     }
     case 'blockquote':
-      return indent(blocks(children), '> ');
+      return indent(blocks(children, photoLabel), '> ');
     case 'horizontalRule':
       return '---';
+    case 'image': {
+      const alt = typeof node.attrs?.alt === 'string' ? node.attrs.alt : '';
+      return escapeText(`[${photoLabel}${alt ? ': ' + alt : ''}]`);
+    }
     case 'bulletList':
     case 'orderedList':
     case 'taskList': {
@@ -110,7 +114,7 @@ function block(node: Node): string {
                   ? '- [x] '
                   : '- [ ] '
                 : '- ';
-          const body = blocks(item.content ?? []);
+          const body = blocks(item.content ?? [], photoLabel);
           const [first = '', ...rest] = body.split('\n');
           const pad = ' '.repeat(marker.length);
           return marker + first + (rest.length ? '\n' + indent(rest.join('\n'), pad) : '');
@@ -118,19 +122,19 @@ function block(node: Node): string {
         .join('\n');
     }
     default:
-      return blocks(children);
+      return blocks(children, photoLabel);
   }
 }
 
-const blocks = (nodes: Node[]) =>
+const blocks = (nodes: Node[], photoLabel: string) =>
   nodes
-    .map(block)
+    .map((node) => block(node, photoLabel))
     .filter((text) => text.length > 0)
     .join('\n\n');
 
 /** Rich text as CommonMark (plus GFM task lists and strikethrough). */
-export function docToMarkdown(doc: RichTextDoc): string {
-  return blocks(((doc as Node).content ?? []) as Node[]);
+export function docToMarkdown(doc: RichTextDoc, photoLabel = 'Photo'): string {
+  return blocks(((doc as Node).content ?? []) as Node[], photoLabel);
 }
 
 export type MarkdownLabels = {
@@ -140,6 +144,8 @@ export type MarkdownLabels = {
   emotions: string;
   tags: string;
   files: string;
+  /** Stands in for a photo inside the text: "[Photo: bridge.jpg]". */
+  photo: string;
   inTrash: string;
   formatDate: (entry: ExportEntry) => string;
 };
@@ -165,7 +171,7 @@ export function exportMarkdown(data: JournalExport, labels: MarkdownLabels): str
         );
       }
       if (meta.length) lines.push('', ...meta.map((m) => `- ${escapeText(m)}`));
-      const body = docToMarkdown(entry.contentJson);
+      const body = docToMarkdown(entry.contentJson, labels.photo);
       if (body) lines.push('', body);
       return lines.join('\n');
     })

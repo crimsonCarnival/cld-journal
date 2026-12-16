@@ -1,8 +1,9 @@
 // Rules for stored rich text (ADR 0001). Entries are Tiptap/ProseMirror JSON.
 // This module is the single allowlist for both clients: what is not listed
 // here is dropped on load and on save. The list matches what the mobile
-// editor (TenTap's prebuilt bundle) can produce, minus images, so typing a
-// shortcut like `code` or "- [ ]" never loses text.
+// editor (TenTap's prebuilt bundle) can produce, so typing a shortcut like
+// `code` or "- [ ]" never loses text. Images are kept only as references to
+// attachments (ADR 0002).
 import type { RichTextDoc } from './entry';
 
 export type RichTextMark = { type: string; attrs?: Record<string, unknown> };
@@ -24,10 +25,10 @@ const BLOCK_NODES = [
   'horizontalRule',
   'taskList',
   'taskItem',
+  // Only as a reference to an attachment, never a URL (ADR 0002): a pasted
+  // image can point at a remote URL (tracking, IP leak).
+  'image',
 ] as const;
-// No 'image': a pasted image can point at a remote URL that the editor
-// WebView would load (tracking, IP leak). Images arrive in M5 through the
-// private bucket.
 const INLINE_NODES = ['text', 'hardBreak'] as const;
 const MARKS = [
   'bold',
@@ -129,6 +130,17 @@ function cleanNode(node: unknown, counter: Counter): RichTextNode | null {
     return marks ? { type, text: node.text, marks } : { type, text: node.text };
   }
 
+  if (type === 'image') {
+    const attrs = isRecord(node.attrs) ? node.attrs : {};
+    const id = attachmentIdOf(attrs.src);
+    if (!id) {
+      counter.dropped++;
+      return null;
+    }
+    const alt = typeof attrs.alt === 'string' ? attrs.alt.trim().slice(0, 200) : '';
+    return { type, attrs: alt ? { src: attachmentSrc(id), alt } : { src: attachmentSrc(id) } };
+  }
+
   const out: RichTextNode = { type };
   const attrs = cleanNodeAttrs(type, node.attrs);
   if (attrs) out.attrs = attrs;
@@ -201,4 +213,81 @@ export function plainTextOf(doc: RichTextDoc): string {
 /** True when the document has no visible text (an untouched new entry). */
 export function isEmptyDoc(doc: RichTextDoc): boolean {
   return plainTextOf(doc).length === 0;
+}
+
+// Inline photos (ADR 0002). Stored: { src: 'attachment:<uuid>', alt? }.
+// In the editor the src is a displayable data: URI and the reference rides in
+// `title`, so undo, cut and paste keep it.
+
+const ATTACHMENT_SRC =
+  /^attachment:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+
+export const attachmentSrc = (id: string) => `attachment:${id}`;
+
+/** The attachment id in an `attachment:<uuid>` src, or null for anything else. */
+export function attachmentIdOf(src: unknown): string | null {
+  if (typeof src !== 'string') return null;
+  const match = ATTACHMENT_SRC.exec(src.trim());
+  return match?.[1] ? match[1].toLowerCase() : null;
+}
+
+/** Copy of `doc` with `fn` applied to every node, depth first. `null` removes the node. */
+function mapNodes(doc: RichTextDoc, fn: (node: RichTextNode) => RichTextNode | null): RichTextDoc {
+  const walk = (nodes: RichTextNode[]): RichTextNode[] =>
+    nodes.flatMap((node) => {
+      const mapped = fn(node.content ? { ...node, content: walk(node.content) } : node);
+      return mapped ? [mapped] : [];
+    });
+  return { ...doc, content: walk((doc.content ?? []) as RichTextNode[]) };
+}
+
+/** Attachment ids the document's photos point at, in reading order. */
+export function imageAttachmentIds(doc: RichTextDoc): string[] {
+  const ids: string[] = [];
+  mapNodes(doc, (node) => {
+    const id = node.type === 'image' ? attachmentIdOf(node.attrs?.src) : null;
+    if (id && !ids.includes(id)) ids.push(id);
+    return node;
+  });
+  return ids;
+}
+
+/**
+ * 2 when the document holds a photo, else 1. Entries without photos stay at 1
+ * so app versions from before ADR 0002 can still edit them.
+ */
+export function contentSchemaVersionOf(doc: RichTextDoc): 1 | 2 {
+  return imageAttachmentIds(doc).length > 0 ? 2 : 1;
+}
+
+/** The document without the photos that point at `attachmentId` (the file was removed). */
+export function withoutImagesOf(doc: RichTextDoc, attachmentId: string): RichTextDoc {
+  const id = attachmentId.toLowerCase();
+  const out = mapNodes(doc, (node) =>
+    node.type === 'image' && attachmentIdOf(node.attrs?.src) === id ? null : node,
+  );
+  return out.content?.length ? out : { ...out, content: [{ type: 'paragraph' }] };
+}
+
+/** Stored → editor: each reference becomes `display(id)` (a data: URI) and moves to `title`. */
+export function toEditorDoc(doc: RichTextDoc, display: (id: string) => string): RichTextDoc {
+  return mapNodes(doc, (node) => {
+    const id = node.type === 'image' ? attachmentIdOf(node.attrs?.src) : null;
+    if (!id) return node;
+    return { ...node, attrs: { ...node.attrs, src: display(id), title: attachmentSrc(id) } };
+  });
+}
+
+/**
+ * Editor → stored, before sanitizeDoc: the reference in `title` becomes the
+ * src again and the data: URI is discarded. An image without a valid
+ * reference keeps its src, which sanitizeDoc then drops and counts.
+ */
+export function fromEditorDoc(input: unknown): unknown {
+  if (!isRecord(input) || !Array.isArray(input.content)) return input;
+  return mapNodes(input as RichTextDoc, (node) => {
+    if (node.type !== 'image' || !isRecord(node.attrs)) return node;
+    const id = attachmentIdOf(node.attrs.title);
+    return id ? { ...node, attrs: { ...node.attrs, src: attachmentSrc(id) } } : node;
+  });
 }
