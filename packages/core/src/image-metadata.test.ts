@@ -35,6 +35,13 @@ function exif(orientation: number, little: boolean) {
 const jpeg = (...segments: Uint8Array[]) =>
   bytes([0xff, 0xd8], ...segments.map((s) => [...s]), [0xff, 0xda, 0, 2, 1, 2, 3, 0xff, 0xd9]);
 
+/** Strips and fails the test if the file could not be cleaned. */
+const strip = (input: Uint8Array, mime: string) => {
+  const out = stripImageMetadata(input, mime);
+  if (!out) throw new Error('not cleaned');
+  return out;
+};
+
 describe('stripImageMetadata: JPEG', () => {
   const app0 = segment(0xe0, bytes('JFIF', [0, 1, 1]));
 
@@ -46,7 +53,7 @@ describe('stripImageMetadata: JPEG', () => {
         segment(0xe1, bytes('http://ns.adobe.com/xap/1.0/', [0], '<gps:lat>')),
         segment(0xed, bytes('Photoshop 3.0 location')),
       );
-      const out = stripImageMetadata(input, 'image/jpeg');
+      const out = strip(input, 'image/jpeg');
       expect(has(out, 'GPS-LATITUDE')).toBe(false);
       expect(has(out, 'Acme')).toBe(false);
       expect(has(out, 'gps:lat')).toBe(false);
@@ -60,13 +67,57 @@ describe('stripImageMetadata: JPEG', () => {
   });
 
   it('adds no EXIF when the photo is upright', () => {
-    const out = stripImageMetadata(jpeg(app0, segment(0xe1, exif(1, true))), 'image/jpeg');
+    const out = strip(jpeg(app0, segment(0xe1, exif(1, true))), 'image/jpeg');
     expect(out).toEqual(jpeg(app0));
   });
 
-  it('returns malformed input unchanged', () => {
-    const broken = bytes([0xff, 0xd8, 0xff, 0xe1, 0xff, 0xff, 1]);
-    expect(stripImageMetadata(broken, 'image/jpeg')).toBe(broken);
+  it('fails closed on malformed input', () => {
+    expect(
+      stripImageMetadata(bytes([0xff, 0xd8, 0xff, 0xe1, 0xff, 0xff, 1]), 'image/jpeg'),
+    ).toBeNull();
+    // No end-of-image marker: the scan never ends.
+    expect(
+      stripImageMetadata(bytes([0xff, 0xd8, 0xff, 0xda, 0, 2, 1, 2, 3]), 'image/jpeg'),
+    ).toBeNull();
+    expect(stripImageMetadata(bytes('not a png'), 'image/png')).toBeNull();
+    expect(stripImageMetadata(bytes('RIFFxxxxWAVE'), 'image/webp')).toBeNull();
+  });
+
+  it('drops embedded images and data after the end of the image', () => {
+    const trailing = jpeg(segment(0xe1, exif(1, true)), segment(0xe1, exif(6, true)));
+    const input = bytes([...jpeg(app0)], [...trailing], 'appended GPS-LATITUDE');
+    const out = strip(input, 'image/jpeg');
+    expect(out).toEqual(jpeg(app0));
+    expect(has(out, 'GPS-LATITUDE')).toBe(false);
+  });
+
+  it('drops the MPF index and comments but keeps the colour profile', () => {
+    const icc = segment(0xe2, bytes('ICC_PROFILE', [0, 1, 1], 'colours'));
+    const input = jpeg(
+      icc,
+      segment(0xe2, bytes('MPF', [0], 'index')),
+      segment(0xfe, bytes('taken at home')),
+    );
+    expect(strip(input, 'image/jpeg')).toEqual(jpeg(icc));
+  });
+
+  it('follows every scan of a progressive JPEG, stuffed bytes and fill bytes', () => {
+    const dht = segment(0xc4, bytes([0x10, 0xff, 0xd9])); // table bytes that look like EOI
+    const input = bytes(
+      [0xff, 0xd8],
+      [...app0],
+      [0xff, 0xda, 0, 2, 0x11, 0xff, 0x00, 0x22, 0xff, 0xd0, 0x33], // scan 1 with FF00 and RST0
+      [0xff, 0xff], // fill byte before the next marker
+      [...dht],
+      [0xff, 0xda, 0, 2, 0x44],
+      [0xff, 0xd9],
+      'tail',
+    );
+    const out = strip(input, 'image/jpeg');
+    expect(has(out, 'tail')).toBe(false);
+    expect([...out.subarray(-6)]).toEqual([0xda, 0, 2, 0x44, 0xff, 0xd9]);
+    expect(has(out, String.fromCharCode(0x10, 0xff, 0xd9))).toBe(true); // DHT kept intact
+    expect(has(out, String.fromCharCode(0x11, 0xff, 0x00, 0x22, 0xff, 0xd0, 0x33))).toBe(true);
   });
 });
 
@@ -90,9 +141,7 @@ describe('stripImageMetadata: PNG', () => {
       [...pngChunk('iTXt', 'xmp')],
       [...iend],
     );
-    expect(stripImageMetadata(input, 'image/png')).toEqual(
-      bytes(PNG_SIG, [...ihdr], [...idat], [...iend]),
-    );
+    expect(strip(input, 'image/png')).toEqual(bytes(PNG_SIG, [...ihdr], [...idat], [...iend]));
   });
 });
 
@@ -113,7 +162,7 @@ describe('stripImageMetadata: WebP', () => {
       webpChunk('EXIF', [...bytes('GPS')]),
       webpChunk('XMP ', [...bytes('xmp!')]),
     );
-    expect(stripImageMetadata(input, 'image/webp')).toEqual(
+    expect(strip(input, 'image/webp')).toEqual(
       riff(webpChunk('VP8X', [0x10, 0, 0, 0, 0, 0, 0, 0, 0, 0]), vp8),
     );
   });
