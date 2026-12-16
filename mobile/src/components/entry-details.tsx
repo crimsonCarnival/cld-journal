@@ -67,7 +67,7 @@ export function EntryDetails(props: Props) {
   return (
     <View className="gap-4 px-5 pb-4">
       <View>
-        <Text className="mb-2 text-sm font-medium text-muted">{t('mood.label')}</Text>
+        <Text className="mb-2 font-serif text-lg text-text">{t('mood.label')}</Text>
         <View accessibilityRole="radiogroup" className="flex-row justify-between">
           {MOOD_LEVELS.map((level) => {
             const Icon = MOOD_ICONS[level];
@@ -92,7 +92,7 @@ export function EntryDetails(props: Props) {
       </View>
 
       <View>
-        <Text className="mb-2 text-sm font-medium text-muted">{t('editor.details.emotions')}</Text>
+        <Text className="mb-2 font-serif text-lg text-text">{t('editor.details.emotions')}</Text>
         <View className="flex-row flex-wrap gap-2">
           {EMOTION_KEYS.map((key) => (
             <Chip
@@ -106,7 +106,7 @@ export function EntryDetails(props: Props) {
       </View>
 
       <View>
-        <Text className="mb-2 text-sm font-medium text-muted">{t('editor.details.tags')}</Text>
+        <Text className="mb-2 font-serif text-lg text-text">{t('editor.details.tags')}</Text>
         <View className="flex-row flex-wrap gap-2">
           {props.tags.map((tag) => (
             <Chip

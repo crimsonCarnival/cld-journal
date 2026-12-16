@@ -11,7 +11,7 @@ export function AuthLayout({ title, children }: { title: string; children: React
         className="flex-1"
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="pt-4 pb-8">
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="pt-8 pb-8">
           {children}
         </ScrollView>
       </KeyboardAvoidingView>

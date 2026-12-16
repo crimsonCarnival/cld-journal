@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Chip } from '@/components/chip';
 import { MOOD_ICONS } from '@/components/entry-details';
 import { toEntryFilter, EMPTY_FILTERS, type Period } from '@/components/entry-filters';
-import { BackHeader } from '@/components/screen';
+import { BackHeader, SectionTitle } from '@/components/screen';
 import { deviceTimeZone, formatShortDate, weekdayInitials, weekStartFor } from '@/lib/format';
 import { useData } from '@/services/data-provider';
 import { emotionCounts } from '@/storage/emotions';
@@ -91,9 +91,7 @@ export default function MoodHistoryScreen() {
           <Text className="py-6 text-base text-muted">{t('moodHistory.notEnough')}</Text>
         ) : (
           <>
-            <Text accessibilityRole="header" className="mb-2 text-lg font-semibold text-text">
-              {t('moodHistory.distribution')}
-            </Text>
+            <SectionTitle>{t('moodHistory.distribution')}</SectionTitle>
             {LEVELS.map((level) => {
               const Icon = MOOD_ICONS[level];
               const count = stats.moods[level];
@@ -121,9 +119,7 @@ export default function MoodHistoryScreen() {
               );
             })}
 
-            <Text accessibilityRole="header" className="mb-2 mt-6 text-lg font-semibold text-text">
-              {t('moodHistory.emotions')}
-            </Text>
+            <SectionTitle>{t('moodHistory.emotions')}</SectionTitle>
             {stats.emotions.length === 0 ? (
               <Text className="text-sm text-muted">{t('moodHistory.noEmotions')}</Text>
             ) : (
@@ -144,9 +140,7 @@ export default function MoodHistoryScreen() {
 
         {stats ? (
           <>
-            <Text accessibilityRole="header" className="mb-2 mt-6 text-lg font-semibold text-text">
-              {t('moodHistory.recent')}
-            </Text>
+            <SectionTitle>{t('moodHistory.recent')}</SectionTitle>
             <View className="mb-6 flex-row justify-between">
               {stats.recent.map(({ date, summary }) => {
                 const mood = summary?.latestMood ?? null;

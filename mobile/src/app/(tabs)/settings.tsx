@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { TextButton } from '@/components/form';
-import { Screen } from '@/components/screen';
+import { LinkRow, Screen, SectionTitle } from '@/components/screen';
 import { useAuth } from '@/services/auth';
 import { signOutAndWipe, useData } from '@/services/data-provider';
 import { useSyncStatus } from '@/services/sync-status';
@@ -28,15 +28,10 @@ function OptionGroup<T extends string>({
 }) {
   const { colors } = useTheme();
   return (
-    <View className="mt-6">
-      <Text accessibilityRole="header" className="mb-2 text-sm font-medium uppercase text-muted">
-        {title}
-      </Text>
-      <View
-        accessibilityRole="radiogroup"
-        className="overflow-hidden rounded-lg border border-border bg-surface"
-      >
-        {options.map((option, i) => {
+    <View>
+      <SectionTitle>{title}</SectionTitle>
+      <View accessibilityRole="radiogroup" className="border-t border-border">
+        {options.map((option) => {
           const isSelected = option.value === selected;
           return (
             <Pressable
@@ -44,9 +39,7 @@ function OptionGroup<T extends string>({
               accessibilityRole="radio"
               accessibilityState={{ checked: isSelected }}
               onPress={() => onSelect(option.value)}
-              className={`min-h-12 flex-row items-center justify-between px-4 active:bg-secondary ${
-                i > 0 ? 'border-t border-border' : ''
-              }`}
+              className="min-h-14 flex-row items-center justify-between border-b border-border active:bg-secondary"
             >
               <Text className="text-base text-text">{option.label}</Text>
               {isSelected ? <Check color={colors.accent} size={20} /> : null}
@@ -95,11 +88,9 @@ function AccountSection() {
     : t('settings.neverSynced');
 
   return (
-    <View className="mb-8 mt-6">
-      <Text accessibilityRole="header" className="mb-2 text-sm font-medium uppercase text-muted">
-        {t('settings.account')}
-      </Text>
-      <View className="rounded-lg border border-border bg-surface px-4 py-3">
+    <View className="mb-8">
+      <SectionTitle>{t('settings.account')}</SectionTitle>
+      <View className="border-y border-border py-3">
         <Text className="text-base text-text">{session?.user.email}</Text>
         <Text accessibilityLiveRegion="polite" className="mt-1 text-sm text-muted">
           {t(`settings.syncStatus.${status}`)}
@@ -144,10 +135,10 @@ export default function SettingsScreen() {
           selected={language}
           onSelect={setLanguage}
         />
-        <View className="mt-6">
-          <TextButton label={t('tagManager.open')} onPress={() => router.push('/tags')} />
-          <TextButton label={t('moodHistory.open')} onPress={() => router.push('/mood-history')} />
-          <TextButton label={t('trash.open')} onPress={() => router.push('/trash')} />
+        <View className="mt-8 border-t border-border">
+          <LinkRow label={t('tagManager.open')} onPress={() => router.push('/tags')} />
+          <LinkRow label={t('moodHistory.open')} onPress={() => router.push('/mood-history')} />
+          <LinkRow label={t('trash.open')} onPress={() => router.push('/trash')} />
         </View>
         <AccountSection />
       </ScrollView>

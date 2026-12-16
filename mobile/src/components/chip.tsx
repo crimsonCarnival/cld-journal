@@ -26,8 +26,8 @@ export function Chip({
       accessibilityState={role === 'button' ? undefined : { checked: selected }}
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      className={`min-h-9 flex-row items-center gap-1 rounded-full border px-3 ${
-        selected ? 'border-accent bg-accent' : 'border-border bg-surface'
+      className={`min-h-10 flex-row items-center gap-1 rounded-full border px-3 ${
+        selected ? 'border-accent bg-accent' : 'border-border'
       }`}
     >
       <Text className={`text-sm ${selected ? 'text-on-accent' : 'text-text'}`}>{label}</Text>
