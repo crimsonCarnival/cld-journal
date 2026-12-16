@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(7);
+select plan(8);
 
 select is(private.normalize_tag_name('  road   trip '), 'road trip', 'tag: trims and collapses whitespace');
 select is(private.normalize_tag_name('MÉXICO'), 'méxico', 'tag: lowercases non-ASCII (needs UTF-8 collation)');
@@ -25,6 +25,14 @@ select results_eq(
   $$values ('happy'), ('calm'), ('grateful'), ('excited'), ('hopeful'), ('sad'), ('anxious'),
     ('angry'), ('frustrated'), ('lonely'), ('tired'), ('confused'), ('reflective')$$,
   'emotions: ids and keys match EMOTION_KEYS'
+);
+
+select is_empty(
+  $$select p.oid::regprocedure::text
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.prosecdef
+       and has_function_privilege('anon', p.oid, 'EXECUTE')$$,
+  'no SECURITY DEFINER function in public is executable by anon'
 );
 
 select * from finish();
