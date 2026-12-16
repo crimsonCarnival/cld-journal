@@ -24,6 +24,10 @@
     "plugins": [
       "expo-router",
       [
+        "expo-local-authentication",
+        { "faceIDPermission": "Face ID unlocks your journal when the app lock is on." }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#F8FAFC",

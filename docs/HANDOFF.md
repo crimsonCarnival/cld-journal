@@ -87,9 +87,9 @@ Out of scope so far: app icon and splash screen.
 
 ## Next steps
 
-M5–M8 were implemented on 2026-12-16 (uncommitted on `main`, mixed with the
-Quiet glass restyle and another agent's changes; split commits by concern).
-None of it has run on a device yet.
+M5–M8 were implemented on 2026-12-16, committed by concern on
+`feature/m5-m8-attachments-sync-privacy` (not merged). None of it has run on
+a device yet.
 
 1. **Install the blocked packages.** Every new package fails with
    `ERR_PNPM_EPERM` renaming its unpacked folder (VS Code and Codex were
@@ -97,10 +97,9 @@ None of it has run on a device yet.
    them closed, one at a time, versions from
    `expo/bundledNativeModules.json`:
    `pnpm add <pkg>@<version> --network-concurrency 1 --child-concurrency 1`
-   for `expo-local-authentication` (then replace the body of
-   `services/device-auth.ts` with the package and add its config plugin with
-   a Face ID string), `expo-image-picker`, `expo-image-manipulator` (HEIC
-   location stripping) and `expo-sharing` (optional).
+   for `expo-image-picker` and `expo-image-manipulator` (convert HEIC to
+   JPEG on import, then stop refusing HEIC in `services/attachment-files.ts`).
+   `expo-local-authentication` is installed.
 2. **Device test** in Expo Go: attachments (add photo and PDF, airplane mode,
    kill mid-upload, open on a second device), sync problems screen (edit one
    entry on two devices offline), app lock (cold start, 30 s background, app
