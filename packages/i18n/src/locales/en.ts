@@ -99,6 +99,11 @@ export const en = {
   calendar: {
     entryCount_one: '{{count}} entry',
     entryCount_other: '{{count}} entries',
+    today: 'Today',
+    previousMonth: 'Previous month',
+    nextMonth: 'Next month',
+    newEntryForDay: 'New entry for this day',
+    emptyDay: 'No entries on this day.',
   },
   search: {
     placeholder: 'Search your journal',
