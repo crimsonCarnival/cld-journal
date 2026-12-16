@@ -140,7 +140,7 @@ describe('deleteRemoved', () => {
 
   it('does nothing when no deletion is due', async () => {
     await add(1);
-    await markUploaded(db, id(1));
+    await markUploaded(db, { id: id(1), storagePath: `${USER}/${id(1)}/photo1.jpg` });
     await deleteRemoved(db, fakeStorage().api);
     expect(await states()).toEqual(['uploaded']);
   });

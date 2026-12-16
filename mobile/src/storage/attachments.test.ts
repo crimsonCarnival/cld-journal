@@ -38,6 +38,9 @@ beforeEach(async () => {
 const outbox = () =>
   db.all<{ table_name: string; op: string }>('SELECT table_name, op FROM outbox ORDER BY seq');
 
+const PATH = `${USER}/${FILE}/Viaje_a_Mexico.jpg`;
+const uploaded = (id = FILE) => markUploaded(db, { id, storagePath: PATH });
+
 const add = (overrides: Partial<Parameters<typeof addAttachment>[1]> = {}) =>
   addAttachment(db, {
     id: FILE,
@@ -71,7 +74,7 @@ describe('uploading', () => {
   it('queues the metadata row only after the bytes are stored', async () => {
     await add();
     expect(await dueUploads(db, Date.now())).toHaveLength(1);
-    await markUploaded(db, FILE);
+    await uploaded();
     expect(await dueUploads(db, Date.now())).toHaveLength(0);
     const ops = await outbox();
     expect(ops.map((r) => r.table_name)).toEqual(['journal_entries', 'attachments']);
@@ -83,8 +86,8 @@ describe('uploading', () => {
 
   it('is safe to mark uploaded twice', async () => {
     await add();
-    await markUploaded(db, FILE);
-    await markUploaded(db, FILE);
+    await uploaded();
+    await uploaded();
     expect((await outbox()).filter((r) => r.table_name === 'attachments')).toHaveLength(1);
   });
 
@@ -110,17 +113,28 @@ describe('uploading', () => {
 });
 
 describe('removing', () => {
-  it('forgets a file the server never got', async () => {
+  it('removes a file not uploaded yet, still deleting any stored copy', async () => {
     await add();
     expect(await removeAttachment(db, FILE)).toEqual(['a1.jpg']);
     expect(await listAttachments(db, ENTRY)).toEqual([]);
+    // No row ever queued, so none to delete on the server...
     expect((await outbox()).map((r) => r.table_name)).toEqual(['journal_entries']);
-    expect(await dueDeletions(db, Date.now())).toEqual([]);
+    // ...but an upload may have stored the bytes just before a crash.
+    expect((await dueDeletions(db, Date.now())).map((d) => d.storagePath)).toEqual([PATH]);
+  });
+
+  it('deletes an object whose attachment was removed while it uploaded', async () => {
+    await add();
+    await removeAttachment(db, FILE);
+    await ackDeletions(db, [PATH]); // the deletion ran before the upload finished
+    await uploaded();
+    expect((await outbox()).map((r) => r.table_name)).toEqual(['journal_entries']);
+    expect((await dueDeletions(db, Date.now())).map((d) => d.storagePath)).toEqual([PATH]);
   });
 
   it('cancels a queued insert and schedules the stored object for deletion', async () => {
     await add();
-    await markUploaded(db, FILE);
+    await uploaded();
     await removeAttachment(db, FILE);
     // insert + delete of a row the server never saw cancel out.
     expect((await outbox()).map((r) => r.table_name)).toEqual(['journal_entries']);
@@ -151,13 +165,14 @@ describe('removing', () => {
 
   it('cleans up every attachment when the entry is deleted forever', async () => {
     await add();
-    await markUploaded(db, FILE);
+    await uploaded();
     await add({ id: '00000000-0000-4000-8000-0000000000a2', localName: 'a2.jpg' });
     await deletePermanently(db, ENTRY);
     expect(await listAttachments(db, ENTRY)).toEqual([]);
     // Entry never reached the server, so all its queued rows cancel out.
     expect(await outbox()).toEqual([]);
-    expect(await dueDeletions(db, Date.now())).toHaveLength(1);
+    // Uploaded and pending alike: a pending upload may already be stored.
+    expect(await dueDeletions(db, Date.now())).toHaveLength(2);
     expect(await searchEntries(db, 'mexico')).toEqual([]);
   });
 });
