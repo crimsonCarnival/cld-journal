@@ -86,8 +86,8 @@ export async function searchEntries(
        FROM entries_fts f JOIN journal_entries e ON e.id = f.entry_id
       WHERE entries_fts MATCH ? AND e.deleted_at IS NULL
         ${filters.where.map((w) => `AND ${w}`).join(' ')}
-      -- bm25 weights by column: entry_id, title, body, tags, emotions.
-      ORDER BY bm25(entries_fts, 0, 8, 1, 4, 2), e.journal_at DESC
+      -- bm25 weights by column: entry_id, title, body, tags, emotions, files.
+      ORDER BY bm25(entries_fts, 0, 8, 1, 4, 2, 2), e.journal_at DESC
       LIMIT ?`,
     [match, ...filters.params, limit],
   );

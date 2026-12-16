@@ -129,9 +129,17 @@ export async function fail(
   );
 }
 
-/** Changes made on this device that the server does not have yet. */
+/**
+ * Changes made on this device that the server does not have yet: queued row
+ * changes, files still to upload and stored files still to delete. Sign-out
+ * warns with this number, so leaving any of them out would lose data silently.
+ */
 export async function unsyncedCount(db: SqlDb): Promise<number> {
-  const row = await db.first<{ n: number }>('SELECT count(*) AS n FROM outbox');
+  const row = await db.first<{ n: number }>(
+    `SELECT (SELECT count(*) FROM outbox)
+          + (SELECT count(*) FROM attachment_files WHERE upload_state = 'pending')
+          + (SELECT count(*) FROM storage_deletions) AS n`,
+  );
   return row?.n ?? 0;
 }
 

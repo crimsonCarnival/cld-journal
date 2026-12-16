@@ -9,6 +9,7 @@ import {
   type PushError,
 } from '@journal/core';
 
+import { deleteRemoved, uploadPending, type FileApi } from './attachment-sync';
 import { ack, fail, markInFlight, nextDue, type OutboxEntry } from '@/storage/outbox';
 import { applyPulledPage, readCursor, upsertRows } from '@/storage/remote';
 import { PRIMARY_KEYS, type LocalTable } from '@/storage/schema';
@@ -179,9 +180,15 @@ export async function pull(db: SqlDb, api: SyncApi): Promise<void> {
   }
 }
 
-/** Push first, so the pull brings back our own writes with their server stamps. */
-export async function runSync(db: SqlDb, api: SyncApi): Promise<SyncResult> {
+/**
+ * Uploads first, so new attachment rows are queued before the push. Push
+ * before pull, so the pull brings back our own writes with their server
+ * stamps. Stored objects are deleted after the push has removed their rows.
+ */
+export async function runSync(db: SqlDb, api: SyncApi, files?: FileApi): Promise<SyncResult> {
+  if (files) await uploadPending(db, files);
   const { pushed, conflicts } = await push(db, api);
+  if (files) await deleteRemoved(db, files);
   await pull(db, api);
   return { pushed, conflicts, pulled: true };
 }

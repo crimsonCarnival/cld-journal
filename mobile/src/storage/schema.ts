@@ -1,4 +1,4 @@
-import { SEARCH_MIGRATION } from './search-schema';
+import { ATTACHMENTS_MIGRATION, SEARCH_MIGRATION } from './search-schema';
 import type { SqlDb } from './sql';
 
 // Local cache of ONE account (one database file per user, see expo-db.ts), so
@@ -143,6 +143,8 @@ const MIGRATIONS: string[] = [
   `,
   // 2: offline full-text search (M4).
   SEARCH_MIGRATION,
+  // 3: attachment upload state and searchable file names (M5).
+  ATTACHMENTS_MIGRATION,
 ];
 
 /** Applies pending migrations, each in its own transaction. Tracked with PRAGMA user_version. */

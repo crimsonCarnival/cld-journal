@@ -1,7 +1,9 @@
 # Attachments (milestone 5)
 
-Status: **designed, not implemented** (2026-12-15). Spec §17. Build after the
-M3/M4 screens have been tested on a device.
+Status: **implemented, not yet tested on a device** (2026-12-16). Spec §17.
+Steps 1–5 of the build order are done; step 6 (device test) is open, and the
+server migration `20261216131909_search_attachment_names` is applied locally
+only (`db push` needs the owner's approval).
 
 ## Already in place
 
@@ -22,21 +24,27 @@ of the editor), video, audio.
 
 ## Decisions
 
-| Topic       | Decision                                             | Reason                                                                                                                           |
-| ----------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Upload path | A queue separate from the sync outbox                | The outbox is strict FIFO; a large upload failing on a bad network would block all text from syncing                             |
-| Ordering    | Upload bytes first, then enqueue the metadata insert | The server never has a row pointing at a missing object                                                                          |
-| Photos      | Keep originals, no recompression                     | **Assumption.** Compression can be added later; discarded originals cannot be recovered. Spec §17 asks for optimization: revisit |
-| Metadata    | Originals keep EXIF, including GPS location          | Follows from keeping originals. **Confirm before building**; stripping location needs `expo-image-manipulator` or a re-encode    |
-| Progress    | Per-file state (queued, uploading, failed), no bytes | `supabase-js` uploads report no progress. A byte-level bar needs a signed upload URL plus an `expo-file-system` upload task      |
-| Removal     | Hard delete the row, queue deletion of the object    | Server cascades remove rows, never storage objects                                                                               |
+| Topic       | Decision                                             | Reason                                                                                                                                                     |
+| ----------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Upload path | A queue separate from the sync outbox                | The outbox is strict FIFO; a large upload failing on a bad network would block all text from syncing                                                       |
+| Ordering    | Upload bytes first, then enqueue the metadata insert | The server never has a row pointing at a missing object                                                                                                    |
+| Photos      | Keep originals, no recompression                     | **Assumption.** Compression can be added later; discarded originals cannot be recovered. Spec §17 asks for optimization: revisit                           |
+| Metadata    | JPEG, PNG and WebP lose EXIF, XMP and IPTC on import | Location must not leave the device. Done byte-level in `@journal/core` (`stripImageMetadata`): lossless, no native module. JPEG keeps only its orientation |
+| Progress    | Per-file state (queued, uploading, failed), no bytes | `supabase-js` uploads report no progress. A byte-level bar needs a signed upload URL plus an `expo-file-system` upload task                                |
+| Removal     | Hard delete the row, queue deletion of the object    | Server cascades remove rows, never storage objects                                                                                                         |
 
 ## Dependencies
 
-`expo-file-system`, `expo-image-picker`, `expo-document-picker`,
-`expo-sharing`, all via `expo install`. All are in Expo Go. Read the SDK 58
-docs before writing against them. Camera and photo permission strings need
-`en` and `es` text.
+Only `expo-file-system` (in Expo Go). Its SDK 58 `File` API also covers the
+system file picker (`File.pickFileAsync`) and opening a file (`preview`), so
+`expo-document-picker` and `expo-sharing` are not needed.
+
+`expo-image-picker` (photo library grid, camera) and `expo-image-manipulator`
+are **not installed**: pnpm fails with `EPERM` renaming
+`expo-image-loader` on this machine (2026-12-16), every time, on that one
+package. Photos are picked through the system file picker meanwhile. Install
+them with Metro stopped, one at a time:
+`pnpm add <pkg>@<version from expo/bundledNativeModules.json> --network-concurrency 1 --child-concurrency 1`.
 
 ## Local schema (migration 3)
 
@@ -69,10 +77,14 @@ keep a picker's temporary URI. In one transaction insert the `attachments` row
 and an `attachment_files` row (`pending`). A blank entry is created first, as
 tags already do.
 
-**Upload** (a sync step after push, before pull). For each due pending file:
+**Upload** (the first sync step, before push, so the row inserts it queues
+go out in the same sync; the entry's own insert is already ahead of them in
+the FIFO outbox). For each due pending file:
 upload with `upsert: true` (safe to repeat after a crash), then in one
 transaction mark it `uploaded` and enqueue the row insert. Failures use
-`classifyPushError` and `retryDelayMs`; a failed file never stops the others.
+`classifyStorageError` (401, 408, 429, 5xx and no response retry; other 4xx
+park the file as `failed` until the user taps it) and `retryDelayMs`; a
+failed file never stops the others. Storage deletions run after push.
 
 **Download.** On demand, for files added on another device: authenticated
 download into the same folder. Show a placeholder until then.
@@ -82,7 +94,8 @@ the server. Uploaded: enqueue the row delete, add to `storage_deletions`,
 delete the local file.
 
 **Delete forever** (trash) queues the same cleanup for every attachment of the
-entry. Trashing alone keeps them.
+entry. Trashing alone keeps them. Local copies of removed rows are deleted by
+a sweep when the account's data opens.
 
 ## Must not be missed
 
@@ -99,6 +112,13 @@ One migration replacing `search_entries()` so it also matches
 `original_filename`, with pgTAP cases for two accounts. No table changes.
 
 ## Known gaps
+
+- HEIC/HEIF photos keep their metadata (location included): stripping them
+  needs a re-encode. iPhones save HEIC by default; Android phones save JPEG.
+  Fix with `expo-image-manipulator` once it installs.
+- No camera capture and no photo-grid picker until `expo-image-picker`
+  installs (see Dependencies).
+- No upload progress, only per-file state.
 
 - Deleting an account must also delete its storage objects (M7).
 - Objects orphaned by a device that never syncs again stay in the bucket. A

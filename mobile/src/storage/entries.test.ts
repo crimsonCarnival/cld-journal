@@ -90,8 +90,41 @@ describe('updateEntry', () => {
 });
 
 describe('trash', () => {
+  const blank = { id: id(1), journalAt: '2026-12-09T10:00:00Z', entryTimezone: 'UTC' };
+  it('discards a blank local draft and cancels the insert', async () => {
+    await createEntry(db, { ...blank, title: ' ', contentJson: doc('  ') });
+    await moveToTrash(db, blank.id);
+    expect(await getEntry(db, blank.id)).toBeNull();
+    expect(await unsyncedCount(db)).toBe(0);
+  });
+  it('queues a revision-checked delete for a synced blank', async () => {
+    await createEntry(db, blank);
+    await db.run('DELETE FROM outbox');
+    await moveToTrash(db, blank.id);
+    expect((await nextDue(db, Date.now()))?.op).toMatchObject({ kind: 'delete', baseRevision: 1 });
+  });
+  it.each([{ mood: 3 as const }, { isFavorite: true }, { contentJson: doc('hello') }])(
+    'keeps meaningful entries recoverable',
+    async (patch) => {
+      await createEntry(db, { ...blank, ...patch });
+      await moveToTrash(db, blank.id);
+      expect((await getEntry(db, blank.id))?.deletedAt).toBeTruthy();
+    },
+  );
+  it('protects unreadable content', async () => {
+    await createEntry(db, blank);
+    await db.run("UPDATE journal_entries SET content_json = 'bad'");
+    await moveToTrash(db, blank.id);
+    expect((await getEntry(db, blank.id))?.deletedAt).toBeTruthy();
+  });
+
   it('moves to trash, restores and deletes permanently', async () => {
-    await createEntry(db, { id: id(1), journalAt: '2026-12-09T10:00:00Z', entryTimezone: 'UTC' });
+    await createEntry(db, {
+      title: 'Title',
+      id: id(1),
+      journalAt: '2026-12-09T10:00:00Z',
+      entryTimezone: 'UTC',
+    });
     await moveToTrash(db, id(1));
     expect(await listEntries(db)).toHaveLength(0);
     expect(await listEntries(db, { trashed: true })).toHaveLength(1);
