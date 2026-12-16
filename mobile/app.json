@@ -19,7 +19,8 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.crimson.journal"
     },
     "plugins": [
       "expo-router",
@@ -50,6 +51,10 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": { "projectId": "b97b9cfe-3ea7-4295-a838-053a179bf7c1" }
+    },
+    "owner": "burpy"
   }
 }
