@@ -49,10 +49,18 @@ type Row = {
   revision: number;
 };
 
+/** A row selected with SUMMARY_COLUMNS. */
+export type SummaryRow = Omit<Row, 'content_json'>;
+
 const SUMMARY_COLUMNS = `id, title, content_text, journal_at, entry_timezone, entry_date, mood,
   is_favorite, deleted_at, created_at, updated_at, revision`;
 
-function toSummary(row: Omit<Row, 'content_json'>): EntrySummary {
+/** The same columns qualified with alias `e`, for queries that join. */
+export const SUMMARY_COLUMNS_E = SUMMARY_COLUMNS.split(',')
+  .map((column) => `e.${column.trim()}`)
+  .join(', ');
+
+export function toSummary(row: SummaryRow): EntrySummary {
   return {
     id: row.id,
     title: row.title,
@@ -85,33 +93,130 @@ export async function getEntry(db: SqlDb, id: string): Promise<Entry | null> {
   return { ...toSummary(row), contentJson: doc, droppedContent: dropped };
 }
 
-export type ListOptions = {
+/** Filters shared by the timeline, calendar and search. All of them must match. */
+export type EntryFilter = {
+  favoritesOnly?: boolean;
+  /** Any of these moods. Empty or absent: no mood filter. */
+  moods?: MoodLevel[];
+  /** Entries that have every one of these tags (each filter narrows). */
+  tagIds?: string[];
+  /** Inclusive local journal dates, YYYY-MM-DD (entry_date). */
+  fromDate?: string;
+  toDate?: string;
+};
+
+/** WHERE clauses for a filter, on table alias `e`. */
+export function filterSql(filter: EntryFilter): { where: string[]; params: SqlValue[] } {
+  const where: string[] = [];
+  const params: SqlValue[] = [];
+  if (filter.favoritesOnly) where.push('e.is_favorite = 1');
+  if (filter.moods && filter.moods.length > 0) {
+    where.push(`e.mood IN (${filter.moods.map(() => '?').join(', ')})`);
+    params.push(...filter.moods);
+  }
+  for (const tagId of filter.tagIds ?? []) {
+    where.push('EXISTS (SELECT 1 FROM entry_tags et WHERE et.entry_id = e.id AND et.tag_id = ?)');
+    params.push(tagId);
+  }
+  if (filter.fromDate) {
+    where.push('e.entry_date >= ?');
+    params.push(filter.fromDate);
+  }
+  if (filter.toDate) {
+    where.push('e.entry_date <= ?');
+    params.push(filter.toDate);
+  }
+  return { where, params };
+}
+
+export type ListOptions = EntryFilter & {
   /** Trash shows soft-deleted entries; everything else hides them. */
   trashed?: boolean;
-  favoritesOnly?: boolean;
+  /** Newest first by default. */
+  order?: 'desc' | 'asc';
   /** Keyset cursor: the last entry of the previous page. */
   after?: Pick<EntrySummary, 'journalAt' | 'id'> | null;
   limit?: number;
 };
 
-/** Newest first, paged by (journal_at, id) so new entries never shift a page. */
+/** Paged by (journal_at, id), so new entries never shift a page. */
 export async function listEntries(db: SqlDb, options: ListOptions = {}): Promise<EntrySummary[]> {
-  const where = [options.trashed ? 'deleted_at IS NOT NULL' : 'deleted_at IS NULL'];
-  const params: SqlValue[] = [];
-  if (options.favoritesOnly) where.push('is_favorite = 1');
+  const filter = filterSql(options);
+  const where = [options.trashed ? 'e.deleted_at IS NOT NULL' : 'e.deleted_at IS NULL'];
+  where.push(...filter.where);
+  const params = [...filter.params];
+  const asc = options.order === 'asc';
   if (options.after) {
-    where.push('(journal_at < ? OR (journal_at = ? AND id < ?))');
+    const cmp = asc ? '>' : '<';
+    where.push(`(e.journal_at ${cmp} ? OR (e.journal_at = ? AND e.id ${cmp} ?))`);
     params.push(options.after.journalAt, options.after.journalAt, options.after.id);
   }
   params.push(options.limit ?? 30);
-  const rows = await db.all<Omit<Row, 'content_json'>>(
-    `SELECT ${SUMMARY_COLUMNS} FROM journal_entries
+  const dir = asc ? 'ASC' : 'DESC';
+  const rows = await db.all<SummaryRow>(
+    `SELECT ${SUMMARY_COLUMNS_E} FROM journal_entries e
       WHERE ${where.join(' AND ')}
-      ORDER BY journal_at DESC, id DESC
+      ORDER BY e.journal_at ${dir}, e.id ${dir}
       LIMIT ?`,
     params,
   );
   return rows.map(toSummary);
+}
+
+/** Live entries per mood level within the filter. Entries without a mood are not counted. */
+export async function moodCounts(
+  db: SqlDb,
+  filter: EntryFilter = {},
+): Promise<Record<MoodLevel, number>> {
+  const { where, params } = filterSql(filter);
+  const rows = await db.all<{ mood: MoodLevel; count: number }>(
+    `SELECT e.mood, count(*) AS count FROM journal_entries e
+      WHERE e.deleted_at IS NULL AND e.mood IS NOT NULL ${where.map((w) => `AND ${w}`).join(' ')}
+      GROUP BY e.mood`,
+    params,
+  );
+  const counts: Record<MoodLevel, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  for (const row of rows) counts[row.mood] = row.count;
+  return counts;
+}
+
+export type DaySummary = {
+  date: string;
+  count: number;
+  /**
+   * Mood of the day's latest entry that has one. Deliberately not an
+   * average: "very negative" and "very positive" on one day would average
+   * to "neutral", which describes neither entry.
+   */
+  latestMood: MoodLevel | null;
+};
+
+/** Per-day entry counts and moods for the calendar, dates inclusive. */
+export async function daySummaries(
+  db: SqlDb,
+  fromDate: string,
+  toDate: string,
+): Promise<Map<string, DaySummary>> {
+  const rows = await db.all<{ entry_date: string; count: number; latest_mood: number | null }>(
+    `SELECT e.entry_date, count(*) AS count,
+            (SELECT m.mood FROM journal_entries m
+              WHERE m.entry_date = e.entry_date AND m.deleted_at IS NULL AND m.mood IS NOT NULL
+              ORDER BY m.journal_at DESC, m.id DESC LIMIT 1) AS latest_mood
+       FROM journal_entries e
+      WHERE e.deleted_at IS NULL AND e.entry_date BETWEEN ? AND ?
+      GROUP BY e.entry_date`,
+    [fromDate, toDate],
+  );
+  return new Map(
+    rows.map((row) => [
+      row.entry_date,
+      {
+        date: row.entry_date,
+        count: row.count,
+        latestMood: row.latest_mood as MoodLevel | null,
+      },
+    ]),
+  );
 }
 
 export type NewEntry = {
@@ -244,8 +349,10 @@ export const moveToTrash = (db: SqlDb, id: string) =>
 export const restoreFromTrash = (db: SqlDb, id: string) => updateEntry(db, id, { deletedAt: null });
 
 /**
- * Permanent delete (empty trash). The server cascades to tags, emotions and
- * attachments and leaves tombstones; locally the links go now.
+ * Permanent delete (empty trash). Links to tags and emotions are deleted
+ * explicitly, before the entry: for an entry that never reached the server
+ * this cancels their queued inserts (which would otherwise be pushed after
+ * the entry's own insert was cancelled, and fail on the foreign key).
  */
 export async function deletePermanently(db: SqlDb, id: string): Promise<void> {
   await db.transaction(async (tx) => {
@@ -254,9 +361,29 @@ export async function deletePermanently(db: SqlDb, id: string): Promise<void> {
       [id],
     );
     if (!current) return;
-    await tx.run('DELETE FROM journal_entries WHERE id = ?', [id]);
+    const tagLinks = await tx.all<{ tag_id: string }>(
+      'SELECT tag_id FROM entry_tags WHERE entry_id = ?',
+      [id],
+    );
+    for (const { tag_id } of tagLinks) {
+      await enqueue(tx, 'entry_tags', rowKey('entry_tags', { entry_id: id, tag_id }), {
+        kind: 'delete',
+        baseRevision: null,
+      });
+    }
+    const emotionLinks = await tx.all<{ emotion_id: number }>(
+      'SELECT emotion_id FROM entry_emotions WHERE entry_id = ?',
+      [id],
+    );
+    for (const { emotion_id } of emotionLinks) {
+      await enqueue(tx, 'entry_emotions', rowKey('entry_emotions', { entry_id: id, emotion_id }), {
+        kind: 'delete',
+        baseRevision: null,
+      });
+    }
     await tx.run('DELETE FROM entry_tags WHERE entry_id = ?', [id]);
     await tx.run('DELETE FROM entry_emotions WHERE entry_id = ?', [id]);
+    await tx.run('DELETE FROM journal_entries WHERE id = ?', [id]);
     await enqueue(tx, 'journal_entries', rowKey('journal_entries', { id }), {
       kind: 'delete',
       baseRevision: current.revision,

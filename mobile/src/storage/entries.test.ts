@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
   createEntry,
+  daySummaries,
   deletePermanently,
   getEntry,
   listEntries,
@@ -12,6 +13,7 @@ import {
 } from './entries';
 import { nextDue, unsyncedCount } from './outbox';
 import { migrate } from './schema';
+import { createTag, setEntryTags, tagsForEntries } from './tags';
 import type { SqlDb } from './sql';
 import { openTestDb } from './test-db';
 
@@ -124,6 +126,66 @@ describe('listEntries', () => {
       id(4),
       id(3),
     ]);
+  });
+
+  it('pages oldest first without skipping', async () => {
+    for (let n = 1; n <= 3; n++) {
+      await createEntry(db, {
+        id: id(n),
+        journalAt: `2026-12-0${n}T10:00:00Z`,
+        entryTimezone: 'UTC',
+      });
+    }
+    const first = await listEntries(db, { order: 'asc', limit: 2 });
+    const second = await listEntries(db, { order: 'asc', limit: 2, after: first.at(-1) });
+    expect([...first, ...second].map((e) => e.id)).toEqual([id(1), id(2), id(3)]);
+  });
+
+  it('combines mood, date and tag filters (every tag must match)', async () => {
+    const make = (n: number, day: string, mood: 1 | 2 | 3 | 4 | 5) =>
+      createEntry(db, { id: id(n), journalAt: `${day}T10:00:00Z`, entryTimezone: 'UTC', mood });
+    await make(1, '2026-12-01', 5);
+    await make(2, '2026-12-05', 4);
+    await make(3, '2026-12-09', 4);
+    await make(4, '2026-12-20', 1);
+    await createTag(db, { id: id(100), name: 'work' });
+    await createTag(db, { id: id(101), name: 'travel' });
+    await setEntryTags(db, id(2), [id(100), id(101)]);
+    await setEntryTags(db, id(3), [id(100)]);
+
+    const ids = async (options: Parameters<typeof listEntries>[1]) =>
+      (await listEntries(db, options)).map((e) => e.id);
+
+    expect(await ids({ moods: [4, 5] })).toEqual([id(3), id(2), id(1)]);
+    expect(await ids({ fromDate: '2026-12-05', toDate: '2026-12-09' })).toEqual([id(3), id(2)]);
+    expect(await ids({ tagIds: [id(100)] })).toEqual([id(3), id(2)]);
+    expect(await ids({ tagIds: [id(100), id(101)] })).toEqual([id(2)]);
+    expect(await ids({ moods: [4], tagIds: [id(101)], fromDate: '2026-12-06' })).toEqual([]);
+  });
+
+  it('loads the tags of a page of entries in one query', async () => {
+    await createEntry(db, { id: id(1), journalAt: '2026-12-09T10:00:00Z', entryTimezone: 'UTC' });
+    await createTag(db, { id: id(100), name: 'Work' });
+    await setEntryTags(db, id(1), [id(100)]);
+    const tags = await tagsForEntries(db, [id(1), id(2)]);
+    expect(tags.get(id(1))?.map((t) => t.name)).toEqual(['Work']);
+    expect(tags.get(id(2))).toBeUndefined();
+  });
+
+  it('summarises days for the calendar with the latest mood, not an average', async () => {
+    const make = (n: number, at: string, mood: 1 | 5 | null) =>
+      createEntry(db, { id: id(n), journalAt: at, entryTimezone: 'UTC', mood });
+    await make(1, '2026-12-09T08:00:00Z', 1);
+    await make(2, '2026-12-09T20:00:00Z', 5);
+    await make(3, '2026-12-09T22:00:00Z', null); // latest, but no mood
+    await make(4, '2026-12-10T10:00:00Z', null);
+    await make(5, '2026-12-11T10:00:00Z', 1);
+    await moveToTrash(db, id(5));
+
+    const days = await daySummaries(db, '2026-12-01', '2026-12-31');
+    expect(days.get('2026-12-09')).toEqual({ date: '2026-12-09', count: 3, latestMood: 5 });
+    expect(days.get('2026-12-10')?.latestMood).toBeNull();
+    expect(days.has('2026-12-11')).toBe(false);
   });
 
   it('filters favorites', async () => {
