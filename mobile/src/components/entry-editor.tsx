@@ -9,9 +9,10 @@ import {
   useEditorBridge,
   type ToolbarItem,
 } from '@10play/tentap-editor';
-import { EMPTY_DOC, isEmptyDoc, sanitizeDoc } from '@journal/core';
+import { EMPTY_DOC, isEmptyDoc, sanitizeDoc, type EmotionKey, type MoodLevel } from '@journal/core';
+import { randomUUID } from 'expo-crypto';
 import { router, usePreventRemove } from 'expo-router';
-import { Star, Trash2, X } from 'lucide-react-native';
+import { Star, Tag as TagIcon, Trash2, X } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -19,19 +20,28 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { EntryDetails } from '@/components/entry-details';
+import { deviceTimeZone } from '@/lib/format';
 import { createAutosave, type Autosave, type AutosaveStatus } from '@/services/autosave';
+import { getEntryEmotions, setEntryEmotions } from '@/storage/emotions';
 import { createEntry, moveToTrash, updateEntry, type Entry } from '@/storage/entries';
 import type { SqlDb } from '@/storage/sql';
+import { createTag, getEntryTags, listTags, setEntryTags, type Tag } from '@/storage/tags';
 import { useTheme } from '@/theme/theme-provider';
 
-/** What changed since the last save. Content is read from the editor at save time. */
-type Patch = { title?: string; content?: true };
+/**
+ * What changed since the last save. Content is read from the editor at save
+ * time. `create` asks for the entry to exist even if it is still empty (it is
+ * about to get tags or emotions, whose rows must be queued after it).
+ */
+type Patch = { title?: string; content?: true; mood?: MoodLevel | null; create?: true };
 
 // TenTap's built-in labels are English only; map them onto our keys.
 const TOOLBAR_KEYS = {
@@ -52,12 +62,10 @@ const TOOLBAR_KEYS = {
   Redo: 'redo',
 } as const;
 
-// TenTap types 	heme as RecursivePartial over React Native's recursive StyleProp,
+// TenTap types `theme` as RecursivePartial over React Native's recursive StyleProp,
 // which makes tsc give up (TS2589) on any value. Its own dark theme goes in
 // through an untyped spread instead.
 const DARK_OPTIONS: object = { theme: darkEditorTheme };
-
-const deviceTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 type Props = {
   db: SqlDb;
@@ -65,18 +73,45 @@ type Props = {
   entryId: string;
   /** null for a new entry: it is created on the first save that has text. */
   initial: Entry | null;
+  /** New entries only: when the entry is about. Defaults to when it was opened. */
+  journalAt?: string;
 };
 
-export function EntryEditor({ db, syncSoon, entryId, initial }: Props) {
+export function EntryEditor({ db, syncSoon, entryId, initial, journalAt }: Props) {
   const { t } = useTranslation();
   const { colors, scheme } = useTheme();
 
   const [title, setTitle] = useState(initial?.title ?? '');
   const [status, setStatus] = useState<AutosaveStatus>('idle');
   const [favorite, setFavorite] = useState(initial?.isFavorite ?? false);
-  const [openedAt] = useState(() => new Date().toISOString());
+  const [openedAt] = useState(() => journalAt ?? new Date().toISOString());
   const created = useRef(initial !== null);
+  const [isCreated, setIsCreated] = useState(initial !== null);
   const autosaveRef = useRef<Autosave<Patch> | null>(null);
+
+  const [showDetails, setShowDetails] = useState(false);
+  const [mood, setMood] = useState<MoodLevel | null>(initial?.mood ?? null);
+  const [emotions, setEmotions] = useState<EmotionKey[]>([]);
+  const [tags, setTags] = useState<Tag[]>([]);
+  const [allTags, setAllTags] = useState<Tag[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const [entryEmotions, entryTags, everyTag] = await Promise.all([
+        initial ? getEntryEmotions(db, entryId) : [],
+        initial ? getEntryTags(db, entryId) : [],
+        listTags(db),
+      ]);
+      if (cancelled) return;
+      setEmotions(entryEmotions);
+      setTags(entryTags);
+      setAllTags(everyTag);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [db, entryId, initial]);
 
   const editor = useEditorBridge({
     ...(scheme === 'dark' ? DARK_OPTIONS : {}),
@@ -102,24 +137,35 @@ export function EntryEditor({ db, syncSoon, entryId, initial }: Props) {
       onStatus: setStatus,
       save: async (patch) => {
         // Sanitize on save as well as on load: what is stored is always clean.
-        const contentJson = patch.content ? sanitizeDoc(await editor.getJSON()).doc : undefined;
+        // Creating reads the content even without a content change, so an
+        // entry created for its mood still gets any text typed before.
+        const contentJson =
+          patch.content || !created.current ? sanitizeDoc(await editor.getJSON()).doc : undefined;
         const newTitle = patch.title === undefined ? undefined : patch.title.trim() || null;
 
         if (!created.current) {
           // Opening "new entry" and leaving without writing must not create one.
-          if (!newTitle && (!contentJson || isEmptyDoc(contentJson))) return;
+          const hasSomething =
+            patch.create ||
+            (patch.mood !== undefined && patch.mood !== null) ||
+            newTitle ||
+            (contentJson && !isEmptyDoc(contentJson));
+          if (!hasSomething) return;
           await createEntry(db, {
             id: entryId,
             journalAt: openedAt,
-            entryTimezone: deviceTimezone(),
+            entryTimezone: deviceTimeZone(),
             title: newTitle ?? null,
             contentJson,
+            mood: patch.mood ?? null,
           });
           created.current = true;
+          setIsCreated(true);
         } else {
           await updateEntry(db, entryId, {
             ...(newTitle !== undefined && { title: newTitle }),
             ...(contentJson && { contentJson }),
+            ...(patch.mood !== undefined && { mood: patch.mood }),
           });
         }
         syncSoon();
@@ -175,6 +221,50 @@ export function EntryEditor({ db, syncSoon, entryId, initial }: Props) {
     router.back();
   };
 
+  const changeMood = (next: MoodLevel | null) => {
+    setMood(next);
+    autosaveRef.current?.change({ mood: next });
+  };
+
+  /**
+   * Tag and emotion rows reference the entry, so their inserts must be queued
+   * after the entry's own: create it first (through autosave, which never
+   * runs two saves at once) and only then write the links.
+   */
+  const withEntry = async (write: () => Promise<void>) => {
+    const autosave = autosaveRef.current;
+    if (!autosave) return;
+    if (!created.current) autosave.change({ create: true });
+    if (!(await autosave.flush())) return;
+    await write();
+    syncSoon();
+  };
+
+  const changeEmotions = (next: EmotionKey[]) => {
+    const previous = emotions;
+    setEmotions(next);
+    void withEntry(() => setEntryEmotions(db, entryId, next)).catch(() => setEmotions(previous));
+  };
+
+  const applyTags = (next: Tag[]) => {
+    const previous = tags;
+    setTags(next);
+    void withEntry(() =>
+      setEntryTags(
+        db,
+        entryId,
+        next.map((tag) => tag.id),
+      ),
+    ).catch(() => setTags(previous));
+  };
+
+  const addTag = async (name: string) => {
+    // Returns the existing tag when the name is already taken.
+    const tag = await createTag(db, { id: randomUUID(), name });
+    if (!allTags.some((known) => known.id === tag.id)) setAllTags((all) => [...all, tag]);
+    if (!tags.some((assigned) => assigned.id === tag.id)) applyTags([...tags, tag]);
+  };
+
   return (
     <SafeAreaView className="flex-1 bg-surface">
       <View className="flex-row items-center px-2">
@@ -192,7 +282,18 @@ export function EntryEditor({ db, syncSoon, entryId, initial }: Props) {
         >
           {t(`editor.status.${status}`)}
         </Text>
-        {initial ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t(showDetails ? 'editor.details.hide' : 'editor.details.show')}
+          accessibilityState={{ expanded: showDetails }}
+          onPress={() => setShowDetails((shown) => !shown)}
+          className={`size-12 items-center justify-center rounded-full ${
+            showDetails ? 'bg-secondary' : 'active:bg-secondary'
+          }`}
+        >
+          <TagIcon color={colors.text} size={22} />
+        </Pressable>
+        {isCreated ? (
           <>
             <Pressable
               accessibilityRole="button"
@@ -234,6 +335,24 @@ export function EntryEditor({ db, syncSoon, entryId, initial }: Props) {
         onSubmitEditing={() => editor.focus('start')}
         className="px-5 py-2 text-2xl font-semibold text-text"
       />
+
+      {showDetails ? (
+        <ScrollView
+          className="max-h-[55%] border-b border-border"
+          keyboardShouldPersistTaps="handled"
+        >
+          <EntryDetails
+            mood={mood}
+            emotions={emotions}
+            tags={tags}
+            allTags={allTags}
+            onMoodChange={changeMood}
+            onEmotionsChange={changeEmotions}
+            onAddTag={(name) => void addTag(name).catch(() => undefined)}
+            onRemoveTag={(tagId) => applyTags(tags.filter((tag) => tag.id !== tagId))}
+          />
+        </ScrollView>
+      ) : null}
 
       <View className="flex-1">
         <RichText editor={editor} />

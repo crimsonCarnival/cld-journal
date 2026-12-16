@@ -34,6 +34,15 @@ export const es: Resource = {
     droppedContent:
       'Parte del formato de una versión más nueva de la app no se pudo mostrar y se eliminó.',
     notFound: 'Esta entrada ya no existe.',
+    details: {
+      show: 'Ánimo, emociones y etiquetas',
+      hide: 'Ocultar ánimo, emociones y etiquetas',
+      emotions: 'Emociones',
+      tags: 'Etiquetas',
+      addTag: 'Añadir una etiqueta',
+      createTag: 'Crear «{{name}}»',
+      removeTag: 'Quitar la etiqueta {{name}}',
+    },
     status: {
       idle: '',
       dirty: 'Editando…',
