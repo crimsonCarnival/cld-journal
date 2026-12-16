@@ -58,7 +58,7 @@ export function EntryFilters({ value, onChange, tags }: Props) {
   return (
     <View className="gap-3 pb-3">
       <View>
-        <Text className="mb-1 text-sm font-medium text-muted">{t('journal.period.label')}</Text>
+        <Text className="mb-1 font-serif text-base text-text">{t('journal.period.label')}</Text>
         <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2">
           {(['all', 'week', 'month', 'year'] as const).map((period) => (
             <Chip
@@ -73,7 +73,7 @@ export function EntryFilters({ value, onChange, tags }: Props) {
       </View>
 
       <View>
-        <Text className="mb-1 text-sm font-medium text-muted">{t('mood.label')}</Text>
+        <Text className="mb-1 font-serif text-base text-text">{t('mood.label')}</Text>
         <View className="flex-row gap-2">
           {MOOD_LEVELS.map((level) => {
             const Icon = MOOD_ICONS[level];
@@ -98,7 +98,7 @@ export function EntryFilters({ value, onChange, tags }: Props) {
 
       {tags.length > 0 ? (
         <View>
-          <Text className="mb-1 text-sm font-medium text-muted">{t('editor.details.tags')}</Text>
+          <Text className="mb-1 font-serif text-base text-text">{t('editor.details.tags')}</Text>
           <View className="flex-row flex-wrap gap-2">
             {tags.map((tag) => (
               <Chip

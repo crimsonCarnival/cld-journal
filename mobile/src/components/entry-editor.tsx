@@ -1,6 +1,5 @@
 import {
   CoreBridge,
-  darkEditorTheme,
   DEFAULT_TOOLBAR_ITEMS,
   PlaceholderBridge,
   RichText,
@@ -34,6 +33,7 @@ import { getEntryEmotions, setEntryEmotions } from '@/storage/emotions';
 import { createEntry, moveToTrash, updateEntry, type Entry } from '@/storage/entries';
 import type { SqlDb } from '@/storage/sql';
 import { createTag, getEntryTags, listTags, setEntryTags, type Tag } from '@/storage/tags';
+import { editorThemeOptions } from '@/theme/editor-theme';
 import { useTheme } from '@/theme/theme-provider';
 
 /**
@@ -61,11 +61,6 @@ const TOOLBAR_KEYS = {
   Undo: 'undo',
   Redo: 'redo',
 } as const;
-
-// TenTap types `theme` as RecursivePartial over React Native's recursive StyleProp,
-// which makes tsc give up (TS2589) on any value. Its own dark theme goes in
-// through an untyped spread instead.
-const DARK_OPTIONS: object = { theme: darkEditorTheme };
 
 type Props = {
   db: SqlDb;
@@ -114,7 +109,7 @@ export function EntryEditor({ db, syncSoon, entryId, initial, journalAt }: Props
   }, [db, entryId, initial]);
 
   const editor = useEditorBridge({
-    ...(scheme === 'dark' ? DARK_OPTIONS : {}),
+    ...editorThemeOptions(scheme, colors),
     initialContent: initial?.contentJson ?? EMPTY_DOC,
     autofocus: initial === null,
     avoidIosKeyboard: true,

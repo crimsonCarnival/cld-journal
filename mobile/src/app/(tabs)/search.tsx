@@ -88,7 +88,7 @@ export default function SearchScreen() {
           returnKeyType="search"
           autoCorrect={false}
           clearButtonMode="while-editing"
-          className="min-h-12 flex-1 rounded-md border border-border-strong bg-surface px-3 text-base text-text"
+          className="min-h-12 flex-1 rounded-md border border-border-strong bg-surface px-3 font-serif text-lg text-text"
         />
         <Pressable
           accessibilityRole="button"

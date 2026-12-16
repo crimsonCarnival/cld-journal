@@ -1,11 +1,10 @@
-import { router, useFocusEffect } from 'expo-router';
-import { ChevronLeft } from 'lucide-react-native';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, FlatList, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { EmptyState } from '@/components/screen';
+import { BackHeader, EmptyState } from '@/components/screen';
 import { useData } from '@/services/data-provider';
 import {
   deletePermanently,
@@ -13,7 +12,6 @@ import {
   restoreFromTrash,
   type EntrySummary,
 } from '@/storage/entries';
-import { useTheme } from '@/theme/theme-provider';
 
 // The trash shows everything at once: it only holds what the user deleted,
 // so it stays small. Paging can come later if that turns out wrong.
@@ -21,7 +19,6 @@ const LIMIT = 500;
 
 export default function TrashScreen() {
   const { t, i18n } = useTranslation();
-  const { colors } = useTheme();
   const data = useData();
   const [entries, setEntries] = useState<EntrySummary[] | null>(null);
 
@@ -63,19 +60,7 @@ export default function TrashScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-row items-center px-2 pt-2">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-          onPress={() => router.back()}
-          className="size-12 items-center justify-center rounded-full active:bg-secondary"
-        >
-          <ChevronLeft color={colors.text} size={26} />
-        </Pressable>
-        <Text accessibilityRole="header" className="text-[28px] font-semibold text-text">
-          {t('trash.title')}
-        </Text>
-      </View>
+      <BackHeader title={t('trash.title')} />
 
       {entries?.length === 0 ? (
         <EmptyState message={t('trash.empty')} />
@@ -85,15 +70,15 @@ export default function TrashScreen() {
           data={entries ?? []}
           keyExtractor={(entry) => entry.id}
           renderItem={({ item }) => (
-            <View className="border-b border-border py-3">
-              <Text numberOfLines={1} className="text-base font-semibold text-text">
+            <View className="border-b border-border py-4">
+              <Text numberOfLines={1} className="font-serif text-lg font-semibold text-text">
                 {item.title ?? t('journal.untitled')}
               </Text>
-              <Text className="text-sm text-muted">
+              <Text className="text-xs text-muted">
                 {dateFormat.format(new Date(item.journalAt))}
               </Text>
               {item.contentText ? (
-                <Text numberOfLines={2} className="mt-1 text-sm text-text">
+                <Text numberOfLines={2} className="mt-1 font-serif text-base text-muted">
                   {item.contentText}
                 </Text>
               ) : null}

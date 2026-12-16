@@ -119,9 +119,9 @@ export default function TagsScreen() {
                 </View>
               </View>
             ) : (
-              <View className="flex-row items-center border-b border-border py-2">
+              <View className="flex-row items-center border-b border-border py-3">
                 <View className="flex-1">
-                  <Text className="text-base text-text">#{item.name}</Text>
+                  <Text className="font-serif text-lg text-text">#{item.name}</Text>
                   <Text className="text-sm text-muted">
                     {t('calendar.entryCount', { count: item.entryCount })}
                   </Text>
