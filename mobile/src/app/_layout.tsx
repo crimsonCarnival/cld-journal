@@ -35,6 +35,8 @@ function RootNavigator() {
         />
         <Stack.Screen name="entry/[id]" />
         <Stack.Screen name="trash" />
+        <Stack.Screen name="tags" />
+        <Stack.Screen name="mood-history" />
         <Stack.Screen name="reset-password" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
