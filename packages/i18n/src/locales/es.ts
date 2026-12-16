@@ -4,6 +4,7 @@ export const es: Resource = {
   common: {
     appName: 'Diario',
     cancel: 'Cancelar',
+    back: 'Atrás',
     save: 'Guardar',
     delete: 'Eliminar',
     retry: 'Reintentar',
@@ -62,6 +63,15 @@ export const es: Resource = {
     empty: 'Todavía no hay entradas. Empieza con unas líneas sobre tu día.',
     untitled: 'Sin título',
     favorite: 'Favorito',
+  },
+  trash: {
+    title: 'Papelera',
+    open: 'Papelera',
+    empty: 'La papelera está vacía.',
+    restore: 'Restaurar',
+    deleteForever: 'Eliminar para siempre',
+    deleteConfirmTitle: '¿Eliminar para siempre?',
+    deleteConfirmBody: 'Esta entrada se eliminará de todos tus dispositivos. No se puede deshacer.',
   },
   calendar: {
     entryCount_one: '{{count}} entrada',

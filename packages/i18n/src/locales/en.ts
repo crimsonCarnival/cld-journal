@@ -4,6 +4,7 @@ export const en = {
   common: {
     appName: 'Journal',
     cancel: 'Cancel',
+    back: 'Back',
     save: 'Save',
     delete: 'Delete',
     retry: 'Try again',
@@ -61,6 +62,15 @@ export const en = {
     empty: 'No entries yet. Start with a few lines about your day.',
     untitled: 'Untitled',
     favorite: 'Favorite',
+  },
+  trash: {
+    title: 'Trash',
+    open: 'Trash',
+    empty: 'Trash is empty.',
+    restore: 'Restore',
+    deleteForever: 'Delete forever',
+    deleteConfirmTitle: 'Delete forever?',
+    deleteConfirmBody: 'This entry will be deleted from all your devices. This cannot be undone.',
   },
   calendar: {
     entryCount_one: '{{count}} entry',

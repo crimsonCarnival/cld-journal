@@ -1,4 +1,5 @@
 import type { LanguagePreference } from '@journal/i18n';
+import { router } from 'expo-router';
 import { Check } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
@@ -143,6 +144,9 @@ export default function SettingsScreen() {
           selected={language}
           onSelect={setLanguage}
         />
+        <View className="mt-6">
+          <TextButton label={t('trash.open')} onPress={() => router.push('/trash')} />
+        </View>
         <AccountSection />
       </ScrollView>
     </Screen>
