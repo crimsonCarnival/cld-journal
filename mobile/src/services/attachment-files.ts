@@ -152,6 +152,20 @@ export async function displayUri(
   return `data:image/jpeg;base64,${await cached.base64()}`;
 }
 
+/**
+ * Removes display copies whose attachment no longer has a local original:
+ * deleted on another device and synced here, emptied from the trash, or left
+ * by a crash. Copies are derived from journal photos, so they must not outlive
+ * them until the OS happens to clear the cache.
+ */
+export function sweepDisplayCopies(userId: string, keepIds: Set<string>): void {
+  const dir = displayFolder(userId);
+  if (!dir.exists) return;
+  for (const item of dir.list()) {
+    if (item instanceof File && !keepIds.has(item.name.replace(/\.jpg$/, ''))) item.delete();
+  }
+}
+
 /** Drops a removed photo's display copy. */
 export function deleteDisplayCopy(userId: string, attachmentId: string): void {
   const cached = new File(displayFolder(userId), `${attachmentId}.jpg`);

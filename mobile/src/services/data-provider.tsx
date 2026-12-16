@@ -2,7 +2,7 @@ import * as Network from 'expo-network';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
-import { referencedLocalNames } from '@/storage/attachments';
+import { localNamesById, referencedLocalNames } from '@/storage/attachments';
 import { conflictCount, refusedCount } from '@/storage/conflicts';
 import { deleteUserDb, openUserDb } from '@/storage/expo-db';
 import { unsyncedCount } from '@/storage/outbox';
@@ -10,7 +10,7 @@ import { readPreferences, writePreferences } from '@/storage/preferences';
 import type { SqlDb } from '@/storage/sql';
 import { usePreferences } from '@/stores/preferences';
 
-import { deleteAccountFiles, sweepLocalFiles } from './attachment-files';
+import { deleteAccountFiles, sweepDisplayCopies, sweepLocalFiles } from './attachment-files';
 import { useAuth } from './auth';
 import { supabase } from './supabase';
 import { supabaseFileApi } from './supabase-file-api';
@@ -105,6 +105,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       // permanent delete. Never fatal; a stray file only costs space.
       try {
         sweepLocalFiles(userId, await referencedLocalNames(opened));
+        sweepDisplayCopies(userId, new Set((await localNamesById(opened)).keys()));
       } catch {
         // ignore
       }
