@@ -45,6 +45,7 @@ export type AuthErrorKey =
   | 'auth.errors.samePassword'
   | 'auth.errors.rateLimited'
   | 'errors.network'
+  | 'errors.serverUnavailable'
   | 'errors.unexpected';
 
 /** Maps a Supabase Auth error to a translated message key. Never shows raw server text. */
@@ -66,7 +67,13 @@ export function authErrorKey(error: {
     case 'over_email_send_rate_limit':
       return 'auth.errors.rateLimited';
   }
-  // Thrown when fetch itself fails (offline, DNS, timeout).
+  // supabase-js uses AuthRetryableFetchError both when fetch itself fails
+  // (status 0: offline, DNS, timeout) and for 5xx/Cloudflare 52x from the
+  // server. Telling a user with working internet that they are offline sends
+  // them to debug the wrong thing.
+  if (error.name === 'AuthRetryableFetchError' && error.status && error.status >= 500) {
+    return 'errors.serverUnavailable';
+  }
   if (error.name === 'AuthRetryableFetchError' || error.status === 0) return 'errors.network';
   if (error.status === 429) return 'auth.errors.rateLimited';
   return 'errors.unexpected';
