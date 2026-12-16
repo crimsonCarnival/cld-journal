@@ -109,6 +109,9 @@ export const es: Resource = {
   search: {
     placeholder: 'Buscar en tu diario',
     empty: 'Ninguna entrada coincide con tu búsqueda.',
+    hint: 'Busca en títulos, texto, etiquetas y emociones. Funciona sin conexión.',
+    loading: 'Buscando',
+    error: 'La búsqueda falló. Inténtalo de nuevo.',
   },
   settings: {
     appearance: 'Apariencia',

@@ -108,6 +108,9 @@ export const en = {
   search: {
     placeholder: 'Search your journal',
     empty: 'No entries match your search.',
+    hint: 'Search titles, text, tags and emotions. Works offline.',
+    loading: 'Searching',
+    error: 'Search failed. Try again.',
   },
   settings: {
     appearance: 'Appearance',
