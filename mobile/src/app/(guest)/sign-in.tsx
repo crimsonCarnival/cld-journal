@@ -10,6 +10,7 @@ import { ResendEmail } from '@/components/resend-email';
 import { authErrorKey, type AuthErrorKey } from '@/services/auth';
 import { signInSchema, type SignInValues, type ValidationKey } from '@/services/auth-forms';
 import { supabase } from '@/services/supabase';
+import { submitSignIn } from '@/services/sign-in-submit';
 
 export default function SignInScreen() {
   const { t } = useTranslation();
@@ -37,16 +38,7 @@ export default function SignInScreen() {
     }
   });
 
-  const onSubmit = async () => {
-    if (submitInProgress.current) return;
-
-    submitInProgress.current = true;
-    try {
-      await submit();
-    } finally {
-      submitInProgress.current = false;
-    }
-  };
+  const onSubmit = () => submitSignIn(submitInProgress, submit);
 
   const fieldError = (key?: string) => (key ? t(key as ValidationKey) : undefined);
 
