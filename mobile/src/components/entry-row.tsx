@@ -33,19 +33,12 @@ export function EntryRow({ entry, tags = [], showDate = false }: Props) {
     <Pressable
       accessibilityRole="button"
       onPress={() => router.push({ pathname: '/entry/[id]', params: { id: entry.id } })}
-      className="border-b border-border py-3 active:bg-secondary"
+      className="border-b border-border py-4 active:bg-secondary"
     >
       <View className="flex-row items-center gap-2">
-        <Text numberOfLines={1} className="flex-1 text-base font-semibold text-text">
+        <Text numberOfLines={1} className="flex-1 font-serif text-lg font-semibold text-text">
           {heading}
         </Text>
-        {entry.mood ? (
-          <MoodIcon
-            accessibilityLabel={t(`mood.${MOOD_KEYS[entry.mood]}`)}
-            color={colors.muted}
-            size={18}
-          />
-        ) : null}
         {entry.isFavorite ? (
           <Star
             accessibilityLabel={t('journal.favorite')}
@@ -55,19 +48,31 @@ export function EntryRow({ entry, tags = [], showDate = false }: Props) {
           />
         ) : null}
       </View>
-      <Text className="text-sm text-muted">
-        {showDate ? `${formatShortDate(entry.entryDate, i18n.language)} · ${time}` : time}
-      </Text>
       {preview ? (
-        <Text numberOfLines={2} className="mt-1 text-sm text-text">
+        <Text numberOfLines={2} className="mt-1 font-serif text-base text-muted">
           {preview}
         </Text>
       ) : null}
-      {tags.length > 0 ? (
-        <Text numberOfLines={1} className="mt-1 text-xs text-muted">
-          {tags.map((tag) => `#${tag.name}`).join('  ')}
-        </Text>
-      ) : null}
+      <View className="mt-2 flex-row items-center gap-3">
+        {showDate ? (
+          <Text className="text-xs text-muted">
+            {formatShortDate(entry.entryDate, i18n.language)}
+          </Text>
+        ) : null}
+        <Text className="text-xs text-muted">{time}</Text>
+        {entry.mood ? (
+          <MoodIcon
+            accessibilityLabel={t(`mood.${MOOD_KEYS[entry.mood]}`)}
+            color={colors.muted}
+            size={16}
+          />
+        ) : null}
+        {tags.length > 0 ? (
+          <Text numberOfLines={1} className="flex-1 text-xs text-muted">
+            {tags.map((tag) => `#${tag.name}`).join('  ')}
+          </Text>
+        ) : null}
+      </View>
     </Pressable>
   );
 }

@@ -20,7 +20,7 @@ export function Screen({ title, children, edges = ['top', 'left', 'right'] }: Sc
       {title ? (
         <Text
           accessibilityRole="header"
-          className="px-4 pb-2 pt-4 text-[28px] font-semibold text-text"
+          className="px-4 pb-2 pt-4 font-serif text-[30px] text-text"
         >
           {title}
         </Text>
@@ -44,7 +44,7 @@ export function BackHeader({ title }: { title: string }) {
       >
         <ChevronLeft color={colors.text} size={26} />
       </Pressable>
-      <Text accessibilityRole="header" className="text-[28px] font-semibold text-text">
+      <Text accessibilityRole="header" className="font-serif text-[30px] text-text">
         {title}
       </Text>
     </View>

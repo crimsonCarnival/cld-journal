@@ -21,6 +21,14 @@ export function formatDayHeading(date: string, language: string): string {
   ).format(new Date(`${date}T12:00:00Z`));
 }
 
+/** "Wednesday" for a local journal date. */
+export function formatWeekday(date: string, language: string): string {
+  return formatter(
+    `weekday-long:${language}`,
+    () => new Intl.DateTimeFormat(language, { weekday: 'long', timeZone: 'UTC' }),
+  ).format(new Date(`${date}T12:00:00Z`));
+}
+
 /** "Dec 9, 2026" for a local journal date. */
 export function formatShortDate(date: string, language: string): string {
   return formatter(

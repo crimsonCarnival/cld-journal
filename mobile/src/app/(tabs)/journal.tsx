@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, SectionList, Text, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
+import { DateMark } from '@/components/date-mark';
 import {
   activeFilterCount,
   EMPTY_FILTERS,
@@ -15,7 +16,7 @@ import {
 } from '@/components/entry-filters';
 import { EntryRow } from '@/components/entry-row';
 import { EmptyState, Screen } from '@/components/screen';
-import { deviceTimeZone, formatDayHeading } from '@/lib/format';
+import { deviceTimeZone } from '@/lib/format';
 import { useData } from '@/services/data-provider';
 import { listEntries, type EntrySummary } from '@/storage/entries';
 import { listTags, tagsForEntries, type Tag } from '@/storage/tags';
@@ -23,15 +24,15 @@ import { useTheme } from '@/theme/theme-provider';
 
 const PAGE = 30;
 
-type Section = { title: string; data: EntrySummary[] };
+type Section = { date: string; data: EntrySummary[] };
 
 /** Consecutive entries of the same local day become one section. */
-function groupByDay(entries: EntrySummary[], language: string): Section[] {
+function groupByDay(entries: EntrySummary[]): Section[] {
   const sections: Section[] = [];
   for (const entry of entries) {
     const last = sections.at(-1);
     if (last && last.data[0]?.entryDate === entry.entryDate) last.data.push(entry);
-    else sections.push({ title: formatDayHeading(entry.entryDate, language), data: [entry] });
+    else sections.push({ date: entry.entryDate, data: [entry] });
   }
   return sections;
 }
@@ -111,10 +112,7 @@ export default function JournalScreen() {
     }
   };
 
-  const sections = useMemo(
-    () => groupByDay(entries ?? [], i18n.language),
-    [entries, i18n.language],
-  );
+  const sections = useMemo(() => groupByDay(entries ?? []), [entries]);
   const filterCount = activeFilterCount(filters);
   const filtered = filterCount > 0 || filters.favoritesOnly;
 
@@ -212,12 +210,9 @@ export default function JournalScreen() {
             />
           }
           renderSectionHeader={({ section }) => (
-            <Text
-              accessibilityRole="header"
-              className="bg-background pb-1 pt-3 text-sm font-semibold text-muted"
-            >
-              {section.title}
-            </Text>
+            <View className="bg-background pb-1 pt-5">
+              <DateMark date={section.date} language={i18n.language} />
+            </View>
           )}
           renderItem={({ item }) => <EntryRow entry={item} tags={entryTags.get(item.id)} />}
         />

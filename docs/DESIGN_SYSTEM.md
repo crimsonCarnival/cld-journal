@@ -36,6 +36,18 @@ Use NativeWind classes backed by tokens (`bg-surface`, `text-muted`,
 `border-border-strong`), never hex literals in components. When a prop needs
 a raw color, read it from `useTheme().colors`.
 
+## Type
+
+Two voices. What the user wrote (titles, previews, editor body) and dates are
+set in the device's serif (`font-serif`: Noto Serif on Android, Georgia on
+iOS). Controls and labels use the system sans. No bundled fonts.
+
+## Signature
+
+`DateMark`: a day set like the head of a diary page, a large serif numeral with
+weekday and month beside it. Used on Home (large), the journal's day headers and
+the calendar's selected day. It is the one bold element; keep the rest quiet.
+
 ## Principles
 
 Calm, flat and minimal. No gradients, no nested cards, no dashboards. Use

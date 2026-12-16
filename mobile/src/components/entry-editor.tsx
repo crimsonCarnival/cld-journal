@@ -123,7 +123,7 @@ export function EntryEditor({ db, syncSoon, entryId, initial, journalAt }: Props
       PlaceholderBridge.configureExtension({ placeholder: t('editor.placeholder') }),
       CoreBridge.configureCSS(`
         * { background-color: ${colors.surface}; color: ${colors.text}; }
-        body { font-size: 18px; line-height: 1.55; padding: 0 20px; }
+        body { font-family: serif; font-size: 18px; line-height: 1.65; padding: 0 20px; }
         a { color: ${colors.accent}; }
         blockquote { border-left: 3px solid ${colors.border}; padding-left: 1rem; }
         .is-editor-empty:first-child::before { color: ${colors.muted}; }
@@ -333,7 +333,7 @@ export function EntryEditor({ db, syncSoon, entryId, initial, journalAt }: Props
         maxLength={200}
         returnKeyType="next"
         onSubmitEditing={() => editor.focus('start')}
-        className="px-5 py-2 text-2xl font-semibold text-text"
+        className="px-5 py-2 font-serif text-[28px] text-text"
       />
 
       {showDetails ? (
