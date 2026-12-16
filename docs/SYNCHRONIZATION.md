@@ -102,12 +102,33 @@ One SQLite file per account. An explicit sign-out warns about unsynced
 changes, then deletes the file. An expired or revoked session only closes it,
 so a token problem never destroys unsynced work.
 
-## Known limits (milestone 6)
+## Resolving what sync cannot (milestone 6)
 
-- The commit-order race needs two concurrent connections to reproduce; pgTAP
-  runs in one transaction. M6 adds a harness with two simulated devices,
-  interrupted networks, a restart mid-push, and concurrent edits.
+Settings shows "Sync problems" when there is anything to review
+(`app/sync-issues.tsx`, repository `storage/conflicts.ts`):
+
+- **Conflicts.** The server version is already live when a copy is saved, so
+  "keep the other" only drops the copy. "Keep this device's" writes the copy
+  over it as a normal edit based on the current revision (or re-creates the
+  entry if the server deleted it); a deletion made here is confirmed with
+  "delete it". "Keep both" turns the copy into a separate entry. Conflicts on
+  tags, links and settings carry no writing and can only be dismissed.
+- **Refused changes** (parked ops). "Try all again" clears the parked state.
+  "Discard" drops the op, deletes the local row of a refused insert (with its
+  links and attachments), and resets that table's pull cursor so the next
+  sync restores the server's values.
+
+`services/two-devices.test.ts` runs two device databases against an
+in-memory server with revisions, change stamps and tombstones: propagation,
+concurrent edits, edit-versus-delete, a lost response after the server
+applied an insert or update, and offline queuing.
+
+## Known limits
+
+- The commit-order race needs two concurrent database connections to
+  reproduce; neither pgTAP (one transaction) nor the in-memory harness covers
+  it.
 - Metadata edits (favorite, mood) bump `revision`, so a favorite toggled on
   two devices shows up as a conflict. Conservative (no loss), but noisy. A
   field-level merge may replace this.
-- Parked (rejected) ops have no UI yet beyond the unsynced count.
+- No revision history: only the two versions of a conflict are kept.

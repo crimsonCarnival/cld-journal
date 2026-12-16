@@ -2,14 +2,18 @@ import * as Network from 'expo-network';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
+import { referencedLocalNames } from '@/storage/attachments';
+import { conflictCount, refusedCount } from '@/storage/conflicts';
 import { deleteUserDb, openUserDb } from '@/storage/expo-db';
 import { unsyncedCount } from '@/storage/outbox';
 import { readPreferences, writePreferences } from '@/storage/preferences';
 import type { SqlDb } from '@/storage/sql';
 import { usePreferences } from '@/stores/preferences';
 
+import { deleteAccountFiles, sweepLocalFiles } from './attachment-files';
 import { useAuth } from './auth';
 import { supabase } from './supabase';
+import { supabaseFileApi } from './supabase-file-api';
 import { supabaseSyncApi } from './supabase-sync-api';
 import { runSync } from './sync-engine';
 import { useSyncStatus } from './sync-status';
@@ -25,19 +29,19 @@ type Data = {
 const DataContext = createContext<Data | null>(null);
 
 function createSyncer(db: SqlDb, userId: string) {
+  const files = supabaseFileApi(userId);
   let running: Promise<void> | null = null;
   let again = false;
 
   const once = async () => {
     useSyncStatus.setState({ status: 'syncing' });
     try {
-      const { conflicts } = await runSync(db, supabaseSyncApi);
+      await runSync(db, supabaseSyncApi, files);
       // Pulled rows may include preference changes from another device.
       usePreferences.getState().hydrate(await readPreferences(db, userId));
       useSyncStatus.setState({
         status: 'idle',
         lastSyncedAt: new Date().toISOString(),
-        conflicts,
       });
     } catch {
       // Never log the error: it can carry row data. The outbox keeps every change.
@@ -46,7 +50,11 @@ function createSyncer(db: SqlDb, userId: string) {
         status: network?.isInternetReachable === false ? 'offline' : 'error',
       });
     } finally {
-      useSyncStatus.setState({ unsynced: await unsyncedCount(db) });
+      useSyncStatus.setState({
+        unsynced: await unsyncedCount(db),
+        conflicts: await conflictCount(db),
+        refused: await refusedCount(db),
+      });
     }
   };
 
@@ -93,6 +101,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
         return;
       }
       db = opened;
+      // Before any screen can add a file: tidy copies left by a crash or a
+      // permanent delete. Never fatal; a stray file only costs space.
+      try {
+        sweepLocalFiles(userId, await referencedLocalNames(opened));
+      } catch {
+        // ignore
+      }
       const syncNow = createSyncer(opened, userId);
       const syncSoon = () => {
         clearTimeout(debounce);
@@ -147,4 +162,5 @@ export async function signOutAndWipe({ db, userId }: Data): Promise<void> {
   // DataProvider's cleanup may close it concurrently; either way it is closed.
   await db.close().catch(() => undefined);
   await deleteUserDb(userId);
+  deleteAccountFiles(userId);
 }
