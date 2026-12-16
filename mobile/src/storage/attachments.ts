@@ -173,10 +173,14 @@ export async function dueUploads(db: SqlDb, now: number): Promise<DueUpload[]> {
 /**
  * The bytes are stored: queue the metadata row, in the same transaction, so
  * a crash between the two can only repeat the (idempotent) upload. If the
- * attachment was removed meanwhile, nothing is queued and the object is
- * scheduled for deletion instead.
+ * attachment was removed while it uploaded, nothing is queued and the object
+ * just stored is scheduled for deletion instead.
  */
-export async function markUploaded(db: SqlDb, id: string): Promise<void> {
+export async function markUploaded(
+  db: SqlDb,
+  upload: Pick<DueUpload, 'id' | 'storagePath'>,
+): Promise<void> {
+  const { id, storagePath } = upload;
   await db.transaction(async (tx) => {
     const row = await tx.first<{
       entry_id: string;
@@ -195,13 +199,19 @@ export async function markUploaded(db: SqlDb, id: string): Promise<void> {
       'SELECT upload_state FROM attachment_files WHERE attachment_id = ?',
       [id],
     );
-    if (!file || file.upload_state !== 'pending') return;
+    if (!file || !row) {
+      await tx.run('DELETE FROM attachment_files WHERE attachment_id = ?', [id]);
+      await tx.run('INSERT OR IGNORE INTO storage_deletions (storage_path) VALUES (?)', [
+        storagePath,
+      ]);
+      return;
+    }
+    if (file.upload_state !== 'pending') return;
     await tx.run(
       `UPDATE attachment_files SET upload_state = 'uploaded', attempts = 0,
          next_attempt_at = 0, last_error = NULL WHERE attachment_id = ?`,
       [id],
     );
-    if (!row) return;
     await enqueue(tx, 'attachments', rowKey('attachments', { id }), {
       kind: 'insert',
       payload: { id, ...row },
@@ -234,9 +244,10 @@ export async function retryUpload(db: SqlDb, id: string): Promise<void> {
 
 /**
  * Removes attachments inside a transaction and returns the local file names
- * to delete from the device once it commits. A file the server never got
- * just disappears; for one it has, the row delete is queued and the stored
- * object is scheduled for deletion.
+ * to delete from the device once it commits. The stored object is always
+ * scheduled for deletion, even for a file not marked uploaded yet: an upload
+ * may have stored it just before a crash, and deleting a missing object
+ * succeeds. The row delete is queued only for rows the server may have.
  */
 export async function removeAttachmentsInTransaction(
   tx: SqlDb,
@@ -261,10 +272,10 @@ export async function removeAttachmentsInTransaction(
         kind: 'delete',
         baseRevision: null,
       });
-      await tx.run('INSERT OR IGNORE INTO storage_deletions (storage_path) VALUES (?)', [
-        row.storage_path,
-      ]);
     }
+    await tx.run('INSERT OR IGNORE INTO storage_deletions (storage_path) VALUES (?)', [
+      row.storage_path,
+    ]);
     await tx.run('DELETE FROM attachment_files WHERE attachment_id = ?', [row.id]);
     await tx.run('DELETE FROM attachments WHERE id = ?', [row.id]);
   }

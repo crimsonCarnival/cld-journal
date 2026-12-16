@@ -50,7 +50,7 @@ export async function uploadPending(
       await failUpload(db, file, classifyStorageError(error), now());
       continue;
     }
-    await markUploaded(db, file.id);
+    await markUploaded(db, file);
     uploaded++;
   }
   return uploaded;
