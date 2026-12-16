@@ -182,6 +182,7 @@ export const en = {
   },
   errors: {
     network: 'You appear to be offline. Your changes are saved on this device.',
+    serverUnavailable: 'The server is not responding right now. Please try again in a few minutes.',
     unexpected: 'Something went wrong. Please try again.',
     sessionExpired: 'Your session has expired. Please sign in again.',
   },

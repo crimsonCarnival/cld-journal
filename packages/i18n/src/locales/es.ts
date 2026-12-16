@@ -183,6 +183,8 @@ export const es: Resource = {
   },
   errors: {
     network: 'Parece que no tienes conexión. Tus cambios están guardados en este dispositivo.',
+    serverUnavailable:
+      'El servidor no responde en este momento. Inténtalo de nuevo en unos minutos.',
     unexpected: 'Algo salió mal. Inténtalo de nuevo.',
     sessionExpired: 'Tu sesión ha expirado. Vuelve a iniciar sesión.',
   },
