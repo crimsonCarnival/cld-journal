@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { DateMark } from '@/components/date-mark';
 import { MOOD_ICONS } from '@/components/entry-details';
 import { EntryRow } from '@/components/entry-row';
 import { Screen } from '@/components/screen';
@@ -83,7 +84,7 @@ export default function CalendarScreen() {
           <Text
             accessibilityRole="header"
             accessibilityLiveRegion="polite"
-            className="flex-1 text-center text-lg font-semibold capitalize text-text"
+            className="flex-1 text-center font-serif text-xl capitalize text-text"
           >
             {formatMonth(month, i18n.language)}
           </Text>
@@ -166,12 +167,9 @@ export default function CalendarScreen() {
           })}
         </View>
 
-        <Text
-          accessibilityRole="header"
-          className="mt-4 text-base font-semibold capitalize text-text"
-        >
-          {formatDayHeading(selected, i18n.language)}
-        </Text>
+        <View className="mt-4 border-t border-border pt-3">
+          <DateMark date={selected} language={i18n.language} />
+        </View>
         {dayEntries.length === 0 ? (
           <Text className="py-3 text-sm text-muted">{t('calendar.emptyDay')}</Text>
         ) : (
