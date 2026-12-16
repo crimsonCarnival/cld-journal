@@ -69,9 +69,9 @@ handover, storage folder isolation, and server-controlled columns.
   them. Limitations: Android may capture the recents thumbnail before the
   cover renders (FLAG_SECURE would prevent this but also blocks all
   screenshots); Face ID needs `NSFaceIDUsageDescription`, which Expo Go
-  provides but a custom build must set. The device-auth adapter calls the
-  `ExpoLocalAuthentication` native module directly because the JS package
-  would not install (see HANDOFF); swap it for the package once it does.
+  provides; for custom builds the `expo-local-authentication` config plugin
+  in `app.json` sets it. Any error from the authentication call other than
+  a missing native module keeps the app locked.
 - **Encrypted SQLite: evaluated, not adopted yet.** SQLCipher through the
   expo-sqlite `useSQLCipher` config plugin works only in a development or
   production build, not in Expo Go, which is how this app is tested today. It

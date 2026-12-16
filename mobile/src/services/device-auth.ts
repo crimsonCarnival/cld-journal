@@ -1,38 +1,23 @@
-import { requireOptionalNativeModule } from 'expo';
-
-// Fingerprint, face or device PIN through the native module that
-// expo-local-authentication wraps. The JS package could not be installed yet
-// (pnpm EPERM, see docs/ATTACHMENTS.md "Dependencies"), but the native module
-// ships in Expo Go and in builds that include it, so this calls it the way
-// the package's own wrapper does (expo-local-authentication@58.0.3,
-// build/LocalAuthentication.js). Once the package installs, replace this
-// file's body with imports from it.
-
-type NativeLocalAuthentication = {
-  getEnrolledLevelAsync: () => Promise<number>;
-  authenticateAsync: (options: {
-    promptMessage: string;
-    cancelLabel: string;
-    disableDeviceFallback: boolean;
-  }) => Promise<{ success: true } | { success: false; error: string }>;
-};
-
-const native = requireOptionalNativeModule<NativeLocalAuthentication>('ExpoLocalAuthentication');
+import { authenticateAsync, getEnrolledLevelAsync, SecurityLevel } from 'expo-local-authentication';
 
 /**
  * What can unlock the app here. `none`: the device has no screen lock, so an
- * app lock could never be opened again. `unavailable`: no native module.
+ * app lock could never be opened again. `unavailable`: the platform cannot
+ * answer (for example the web build).
  */
+/** Thrown by the package where the platform has no native module (web). */
+const isUnavailable = (error: unknown) =>
+  error instanceof Error && (error as { code?: unknown }).code === 'ERR_UNAVAILABLE';
+
 export type DeviceAuthLevel = 'unavailable' | 'none' | 'passcode' | 'biometric';
 
 export async function deviceAuthLevel(): Promise<DeviceAuthLevel> {
-  if (!native) return 'unavailable';
   try {
-    // SecurityLevel: 0 none, 1 PIN/pattern/passcode, 2 weak and 3 strong biometrics.
-    const level = await native.getEnrolledLevelAsync();
-    return level <= 0 ? 'none' : level === 1 ? 'passcode' : 'biometric';
-  } catch {
-    return 'unavailable';
+    const level = await getEnrolledLevelAsync();
+    if (level === SecurityLevel.NONE) return 'none';
+    return level === SecurityLevel.SECRET ? 'passcode' : 'biometric';
+  } catch (error) {
+    return isUnavailable(error) ? 'unavailable' : 'none';
   }
 }
 
@@ -43,9 +28,8 @@ export async function authenticate(
   promptMessage: string,
   cancelLabel: string,
 ): Promise<AuthOutcome> {
-  if (!native) return 'unavailable';
   try {
-    const result = await native.authenticateAsync({
+    const result = await authenticateAsync({
       promptMessage,
       cancelLabel,
       disableDeviceFallback: false,
@@ -54,7 +38,9 @@ export async function authenticate(
     return ['user_cancel', 'system_cancel', 'app_cancel'].includes(result.error)
       ? 'cancelled'
       : 'failed';
-  } catch {
-    return 'failed';
+  } catch (error) {
+    // The lock gate opens on 'unavailable', so only a missing module may
+    // report it; any other error keeps the app locked.
+    return isUnavailable(error) ? 'unavailable' : 'failed';
   }
 }
