@@ -246,6 +246,9 @@ export const en = {
       weakPassword: 'Choose a stronger password.',
       samePassword: 'The new password must be different from the old one.',
       rateLimited: 'Too many attempts. Wait a minute and try again.',
+      emailRateLimited: 'Too many emails were sent. Try again in about an hour.',
+      emailInvalid: 'That email address was not accepted. Use a real address.',
+      emailNotAuthorized: 'The server cannot send email to that address yet.',
     },
   },
   errors: {

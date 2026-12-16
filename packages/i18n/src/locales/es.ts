@@ -247,6 +247,10 @@ export const es: Resource = {
       weakPassword: 'Elige una contraseña más segura.',
       samePassword: 'La nueva contraseña debe ser distinta de la anterior.',
       rateLimited: 'Demasiados intentos. Espera un minuto y vuelve a intentarlo.',
+      emailRateLimited:
+        'Se enviaron demasiados correos. Vuelve a intentarlo en una hora aproximadamente.',
+      emailInvalid: 'No se aceptó ese correo. Usa una dirección real.',
+      emailNotAuthorized: 'El servidor todavía no puede enviar correos a esa dirección.',
     },
   },
   errors: {
