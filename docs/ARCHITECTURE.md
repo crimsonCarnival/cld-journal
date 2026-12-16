@@ -67,4 +67,5 @@ from `useTheme()`.
 ## Decisions
 
 - [ADR 0001 — Rich text editor](adr/0001-rich-text-editor.md)
+- [ADR 0002 — Photos inside the entry text](adr/0002-inline-photos.md) (proposed)
 - Sync design: [SYNCHRONIZATION.md](SYNCHRONIZATION.md)

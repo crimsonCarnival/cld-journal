@@ -19,8 +19,8 @@ Photo library, camera and documents; list with previews under the entry;
 open, remove, retry; works offline; "has attachments" filter and filename
 search (deferred from M4).
 
-Not in scope: images inside the rich text (ADR 0001 keeps remote content out
-of the editor), video, audio.
+Photos inside the rich text: see [ADR 0002](adr/0002-inline-photos.md). Not in
+scope: video, audio.
 
 ## Decisions
 
