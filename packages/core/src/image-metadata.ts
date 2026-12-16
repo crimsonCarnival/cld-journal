@@ -8,16 +8,21 @@ export function canStripMetadata(mimeType: string): boolean {
   return mimeType === 'image/jpeg' || mimeType === 'image/png' || mimeType === 'image/webp';
 }
 
-/** Returns a copy without metadata, or the input itself if the type is not handled or the file is not well formed. */
-export function stripImageMetadata(bytes: Uint8Array, mimeType: string): Uint8Array {
+/**
+ * Returns a copy without metadata. Types this module does not handle come
+ * back unchanged. Fails closed: a handled type that cannot be parsed returns
+ * null, and the caller must refuse the file rather than upload the original
+ * with its metadata.
+ */
+export function stripImageMetadata(bytes: Uint8Array, mimeType: string): Uint8Array | null {
+  if (!canStripMetadata(mimeType)) return bytes;
   try {
     if (mimeType === 'image/jpeg') return stripJpeg(bytes);
     if (mimeType === 'image/png') return stripPng(bytes);
-    if (mimeType === 'image/webp') return stripWebp(bytes);
+    return stripWebp(bytes);
   } catch {
-    // Malformed input: fall through and keep the original rather than corrupt it.
+    return null;
   }
-  return bytes;
 }
 
 /** Reads past the end as 0; every caller checks bounds before trusting a value. */
@@ -36,31 +41,65 @@ const concat = (parts: Uint8Array[]): Uint8Array => {
 // --- JPEG -------------------------------------------------------------------
 
 const APP1 = 0xe1; // EXIF and XMP
+const APP2 = 0xe2; // ICC profile (kept) or MPF, the index of embedded images (dropped)
 const APP13 = 0xed; // Photoshop IRB / IPTC, which can hold location too
+const COM = 0xfe; // free-text comment
+const SOS = 0xda;
+const EOI = 0xd9;
+
+/** Markers that stand alone, without a length: TEM and the restart markers. */
+const standalone = (marker: number) => marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7);
+
+const startsWith = (segment: Uint8Array, id: string) =>
+  [...id].every((c, i) => byte(segment, 4 + i) === c.charCodeAt(0));
 
 function stripJpeg(bytes: Uint8Array): Uint8Array {
-  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) throw new Error('not a JPEG');
+  if (byte(bytes, 0) !== 0xff || byte(bytes, 1) !== 0xd8) throw new Error('not a JPEG');
   const kept: Uint8Array[] = [bytes.subarray(0, 2)];
   let orientation = 1;
   let at = 2;
   for (;;) {
-    if (bytes[at] !== 0xff) throw new Error('bad marker');
+    if (at >= bytes.length || byte(bytes, at) !== 0xff) throw new Error('bad marker');
+    while (byte(bytes, at + 1) === 0xff) at++; // fill bytes before a marker
     const marker = byte(bytes, at + 1);
-    // Start of scan: the compressed image follows; copy the rest as is.
-    if (marker === 0xda) {
-      kept.push(bytes.subarray(at));
+    if (marker === EOI) {
+      // End of the image. Anything after it (the second images phones embed
+      // for MPF, each with its own EXIF, or appended data) is dropped.
+      kept.push(bytes.subarray(at, at + 2));
       break;
+    }
+    if (standalone(marker)) {
+      kept.push(bytes.subarray(at, at + 2));
+      at += 2;
+      continue;
     }
     const length = (byte(bytes, at + 2) << 8) | byte(bytes, at + 3);
     const end = at + 2 + length;
     if (length < 2 || end > bytes.length) throw new Error('bad segment');
     const segment = bytes.subarray(at, end);
-    if (marker === APP1) {
-      orientation = exifOrientation(segment.subarray(4)) ?? orientation;
-    } else if (marker !== APP13) {
-      kept.push(segment);
-    }
+    const drop =
+      marker === APP1 ||
+      marker === APP13 ||
+      marker === COM ||
+      (marker === APP2 && !startsWith(segment, 'ICC_PROFILE'));
+    if (marker === APP1) orientation = exifOrientation(segment.subarray(4)) ?? orientation;
+    if (!drop) kept.push(segment);
     at = end;
+    if (marker === SOS) {
+      // Entropy-coded data: a literal 0xFF is stuffed as FF 00 and restart
+      // markers may appear; any other marker ends the scan (another table or
+      // scan in a progressive JPEG, or EOI) and is parsed by the loop.
+      const endsScan = (i: number) => {
+        if (byte(bytes, i) !== 0xff) return false;
+        const next = byte(bytes, i + 1);
+        return next !== 0x00 && next !== 0xff && !standalone(next);
+      };
+      let scan = at;
+      while (scan + 1 < bytes.length && !endsScan(scan)) scan++;
+      if (scan + 1 >= bytes.length) throw new Error('no end of image');
+      kept.push(bytes.subarray(at, scan));
+      at = scan;
+    }
   }
   if (orientation !== 1) kept.splice(1, 0, orientationExif(orientation));
   return concat(kept);

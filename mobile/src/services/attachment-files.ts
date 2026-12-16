@@ -28,7 +28,7 @@ export type ImportedFile = {
 
 export type ImportResult =
   | { ok: true; file: ImportedFile }
-  | { ok: false; problem: 'tooLarge' | 'empty' | 'unsupportedType' };
+  | { ok: false; problem: 'tooLarge' | 'empty' | 'unsupportedType' | 'unreadableImage' };
 
 /**
  * Copies a picked file into the account's folder, removing photo metadata on
@@ -46,6 +46,8 @@ export async function importFile(userId: string, id: string, picked: File): Prom
   const target = new File(dir, id + extension.toLowerCase());
   if (canStripMetadata(mimeType)) {
     const cleaned = stripImageMetadata(await picked.bytes(), mimeType);
+    // Could not be cleaned: refuse it rather than keep its location data.
+    if (!cleaned) return { ok: false, problem: 'unreadableImage' };
     target.create({ overwrite: true });
     await target.write(cleaned);
   } else {

@@ -195,6 +195,8 @@ export const en = {
     sizeMb: '{{size}} MB',
     tooLarge: 'Files can be up to 25 MB.',
     empty: 'That file is empty.',
+    unreadableImage:
+      'This photo could not be read, so its location data could not be removed. It was not added.',
     unsupportedType: 'Add photos (JPEG, PNG, WebP, HEIC, GIF), PDFs or text files.',
     openFailed: 'This file could not be opened. Check your connection and try again.',
     addFailed: 'The file could not be added. Try again.',
