@@ -87,19 +87,10 @@ Out of scope so far: app icon and splash screen.
 
 ## Next steps
 
-M5–M8 were implemented on 2026-12-16, committed by concern on
-`feature/m5-m8-attachments-sync-privacy` (not merged). None of it has run on
-a device yet.
+GitHub reports PRs #1–#7 merged into main. Device acceptance remains pending.
 
-1. **Install the blocked packages.** Every new package fails with
-   `ERR_PNPM_EPERM` renaming its unpacked folder (VS Code and Codex were
-   running; a file watcher or the Codex sandbox is the likely cause). With
-   them closed, one at a time, versions from
-   `expo/bundledNativeModules.json`:
-   `pnpm add <pkg>@<version> --network-concurrency 1 --child-concurrency 1`
-   for `expo-image-picker` and `expo-image-manipulator` (convert HEIC to
-   JPEG on import, then stop refusing HEIC in `services/attachment-files.ts`).
-   `expo-local-authentication` is installed.
+1. **Verify photo imports.** The SDK 58 library picker and HEIC converter
+   are integrated locally. Check JPEG, HEIC and picker cancellation on device.
 2. **Device test** in Expo Go: attachments (add photo and PDF, airplane mode,
    kill mid-upload, open on a second device), sync problems screen (edit one
    entry on two devices offline), app lock (cold start, 30 s background, app
@@ -108,13 +99,12 @@ a device yet.
    `20261216131909_search_attachment_names` and
    `20261216140629_delete_account`. `db push` needs the owner's approval.
 4. **Builds (owner decisions):** bundle identifier / package name, EAS
-   account (`eas init`), `eas.json` profiles, `expo-dev-client`, then
+   account (`eas init`), `expo-dev-client`, then
    SQLCipher (docs/SECURITY.md).
 
 ## Known issues
 
-- HEIC photos keep location metadata; JPEG/PNG/WebP are stripped
-  (docs/ATTACHMENTS.md).
+- The HEIC import path re-encodes to JPEG and runs the JPEG metadata stripper.
 - Hosted Auth: built-in email sender only delivers to Supabase organisation
   members and is heavily rate limited. Test users: dashboard → Add user with
   auto-confirm. The user still has to add `journal://**` and `exp://**` to the

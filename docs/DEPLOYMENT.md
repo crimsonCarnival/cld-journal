@@ -29,7 +29,10 @@ CLI v3 targets the **local** stack by default. Hosted commands need
 
 ## Mobile (EAS)
 
-Milestone 8: `eas.json` profiles (development, preview, production), app
-identifiers, and `EXPO_PUBLIC_SUPABASE_*` set per profile in EAS environment
-variables. A development build is required once SQLCipher or other native
-modules outside Expo Go are added (milestone 7).
+`mobile/eas.json` defines development and preview internal builds and a
+production store build. Each uses its corresponding EAS environment. The
+development profile builds a standalone internal app. To use Metro with
+custom native modules, install `expo-dev-client` and enable
+`developmentClient` on that profile. Before cloud builds, confirm the app
+identifiers, link the owner's EAS project, and set the public Supabase URL
+and publishable key for each environment.
