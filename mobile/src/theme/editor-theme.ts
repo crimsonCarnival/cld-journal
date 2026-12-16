@@ -20,11 +20,11 @@ export function editorThemeOptions(scheme: ColorScheme, c: ColorTokens): object 
       webview: { backgroundColor: c.surface },
       toolbar: {
         ...toolbar,
-        toolbarBody: { ...toolbar.toolbarBody, ...bar, height: 48 },
+        toolbarBody: { ...toolbar.toolbarBody, ...bar, height: 56 },
         toolbarButton: { ...toolbar.toolbarButton, backgroundColor: c.surface },
-        iconWrapper: { borderRadius: radii.sm, backgroundColor: c.surface },
+        iconWrapper: { borderRadius: radii.sm, backgroundColor: c.surface, padding: 6 },
         iconWrapperActive: { backgroundColor: c.secondary },
-        icon: { ...toolbar.icon, tintColor: c.text },
+        icon: { ...toolbar.icon, width: 30, height: 30, tintColor: c.text },
         iconDisabled: { tintColor: c.muted },
         linkBarTheme: {
           ...toolbar.linkBarTheme,

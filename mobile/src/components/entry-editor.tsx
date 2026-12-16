@@ -156,7 +156,9 @@ export function EntryEditor({ db, syncSoon, entryId, initial, journalAt, inlineP
         * { background-color: ${colors.surface}; color: ${colors.text}; }
         ${editorFontCss}
         h1, h2, h3, h4, h5, h6 { font-family: Kirsty, serif; font-weight: normal; }
-        body { font-family: SourceSerif, serif; font-size: 18px; line-height: 1.65; padding: 0 20px; }
+        body { font-family: SourceSerif, serif; font-size: 18px; line-height: 1.65; margin: 0; padding: 0; overflow-x: hidden; }
+        .ProseMirror { padding: 0 20px; box-sizing: border-box; max-width: 100%; overflow-wrap: anywhere; }
+        img { max-width: 100%; height: auto; }
         a { color: ${colors.accent}; }
         blockquote { border-left: 3px solid ${colors.border}; padding-left: 1rem; }
         .is-editor-empty:first-child::before { color: ${colors.muted}; }
@@ -468,34 +470,30 @@ export function EntryEditor({ db, syncSoon, entryId, initial, journalAt, inlineP
               onPress={() => setFormatting(false)}
               className="min-h-12 flex-row items-center gap-1 px-4 active:opacity-60"
             >
-              <Check color={colors.text} size={18} />
+              <Check color={colors.text} size={22} />
               <Text className="font-label text-base text-text">{t('editor.bar.done')}</Text>
             </Pressable>
           </View>
         ) : (
-          <View className="flex-row items-center gap-2 border-t border-border bg-surface px-3 py-1.5">
+          <View className="flex-row items-center gap-2 border-t border-border bg-surface px-3 py-2">
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t('editor.bar.format')}
               onPress={() => setFormatting(true)}
-              className="min-h-11 flex-row items-center gap-2 rounded-full bg-secondary px-4 active:opacity-70"
+              className="min-h-12 flex-row items-center gap-2 rounded-full bg-secondary px-5 active:opacity-70"
             >
-              <Text className="font-title text-base text-text">Aa</Text>
-              {compact ? null : (
-                <Text className="font-label text-sm text-text">{t('editor.bar.format')}</Text>
-              )}
+              <Text className="font-title text-xl text-text">Aa</Text>
+              <Text className="font-label text-base text-text">{t('editor.bar.format')}</Text>
             </Pressable>
             {userId ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('editor.bar.add')}
                 onPress={() => setAdding(true)}
-                className="min-h-11 flex-row items-center gap-2 rounded-full bg-secondary px-4 active:opacity-70"
+                className="min-h-12 flex-row items-center gap-2 rounded-full bg-secondary px-5 active:opacity-70"
               >
-                <Plus color={colors.text} size={18} />
-                {compact ? null : (
-                  <Text className="font-label text-sm text-text">{t('editor.bar.add')}</Text>
-                )}
+                <Plus color={colors.text} size={22} />
+                <Text className="font-label text-base text-text">{t('editor.bar.add')}</Text>
               </Pressable>
             ) : null}
             <View className="flex-1" />
@@ -503,9 +501,9 @@ export function EntryEditor({ db, syncSoon, entryId, initial, journalAt, inlineP
               <Pressable
                 accessibilityRole="button"
                 onPress={() => Keyboard.dismiss()}
-                className="min-h-11 justify-center rounded-full bg-secondary px-4 active:opacity-70"
+                className="min-h-12 justify-center rounded-full bg-secondary px-4 active:opacity-70"
               >
-                <Text className="font-label text-sm text-text">
+                <Text className="font-label text-base text-text">
                   {t('attachments.count', { count: attachments.items.length })}
                 </Text>
               </Pressable>
