@@ -41,7 +41,7 @@ describe('migrate', () => {
   it('is idempotent', async () => {
     await migrate(db);
     const row = await db.first<{ user_version: number }>('PRAGMA user_version');
-    expect(row?.user_version).toBe(2);
+    expect(row?.user_version).toBe(3);
   });
 });
 

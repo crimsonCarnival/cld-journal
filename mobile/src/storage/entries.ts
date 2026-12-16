@@ -8,6 +8,7 @@ import {
   type RichTextDoc,
 } from '@journal/core';
 
+import { removeAttachmentsInTransaction } from './attachments';
 import { enqueue } from './outbox';
 import { rowKey } from './schema';
 import type { SqlDb, SqlValue } from './sql';
@@ -100,6 +101,8 @@ export type EntryFilter = {
   moods?: MoodLevel[];
   /** Entries that have every one of these tags (each filter narrows). */
   tagIds?: string[];
+  /** Only entries with at least one attachment. */
+  withAttachments?: boolean;
   /** Inclusive local journal dates, YYYY-MM-DD (entry_date). */
   fromDate?: string;
   toDate?: string;
@@ -117,6 +120,11 @@ export function filterSql(filter: EntryFilter): { where: string[]; params: SqlVa
   for (const tagId of filter.tagIds ?? []) {
     where.push('EXISTS (SELECT 1 FROM entry_tags et WHERE et.entry_id = e.id AND et.tag_id = ?)');
     params.push(tagId);
+  }
+  if (filter.withAttachments) {
+    where.push(
+      'EXISTS (SELECT 1 FROM attachments a WHERE a.entry_id = e.id AND a.deleted_at IS NULL)',
+    );
   }
   if (filter.fromDate) {
     where.push('e.entry_date >= ?');
@@ -292,59 +300,101 @@ export type EntryPatch = Partial<{
  * another device is detected as a conflict when this is pushed.
  */
 export async function updateEntry(db: SqlDb, id: string, patch: EntryPatch): Promise<void> {
-  await db.transaction(async (tx) => {
-    const current = await tx.first<{
-      revision: number;
-      journal_at: string;
-      entry_timezone: string;
-    }>('SELECT revision, journal_at, entry_timezone FROM journal_entries WHERE id = ?', [id]);
-    if (!current) throw new Error('Entry not found');
+  return db.transaction((tx) => updateInTransaction(tx, id, patch));
+}
 
-    const local: Record<string, SqlValue> = {};
-    const server: Record<string, unknown> = {};
-    const set = (column: string, localValue: SqlValue, serverValue: unknown = localValue) => {
-      local[column] = localValue;
-      server[column] = serverValue;
-    };
+async function updateInTransaction(tx: SqlDb, id: string, patch: EntryPatch) {
+  const current = await tx.first<{
+    revision: number;
+    journal_at: string;
+    entry_timezone: string;
+  }>('SELECT revision, journal_at, entry_timezone FROM journal_entries WHERE id = ?', [id]);
+  if (!current) throw new Error('Entry not found');
 
-    if (patch.title !== undefined) set('title', patch.title);
-    if (patch.contentJson !== undefined) {
-      set('content_json', JSON.stringify(patch.contentJson), patch.contentJson);
-      set('content_text', plainTextOf(patch.contentJson));
-      set('content_schema_version', CONTENT_SCHEMA_VERSION);
-    }
-    if (patch.journalAt !== undefined) set('journal_at', utc(patch.journalAt));
-    if (patch.entryTimezone !== undefined) set('entry_timezone', patch.entryTimezone);
-    if (patch.mood !== undefined) set('mood', patch.mood);
-    if (patch.isFavorite !== undefined)
-      set('is_favorite', patch.isFavorite ? 1 : 0, patch.isFavorite);
-    if (patch.deletedAt !== undefined) set('deleted_at', patch.deletedAt);
-    if (Object.keys(local).length === 0) return;
+  const local: Record<string, SqlValue> = {};
+  const server: Record<string, unknown> = {};
+  const set = (column: string, localValue: SqlValue, serverValue: unknown = localValue) => {
+    local[column] = localValue;
+    server[column] = serverValue;
+  };
 
-    if (patch.journalAt !== undefined || patch.entryTimezone !== undefined) {
-      // entry_date is server-computed (not sent); keep the local copy in step.
-      local.entry_date = localDateOf(
-        new Date((local.journal_at as string | undefined) ?? current.journal_at),
-        (local.entry_timezone as string | undefined) ?? current.entry_timezone,
-      );
-    }
-    local.updated_at = new Date().toISOString();
+  if (patch.title !== undefined) set('title', patch.title);
+  if (patch.contentJson !== undefined) {
+    set('content_json', JSON.stringify(patch.contentJson), patch.contentJson);
+    set('content_text', plainTextOf(patch.contentJson));
+    set('content_schema_version', CONTENT_SCHEMA_VERSION);
+  }
+  if (patch.journalAt !== undefined) set('journal_at', utc(patch.journalAt));
+  if (patch.entryTimezone !== undefined) set('entry_timezone', patch.entryTimezone);
+  if (patch.mood !== undefined) set('mood', patch.mood);
+  if (patch.isFavorite !== undefined)
+    set('is_favorite', patch.isFavorite ? 1 : 0, patch.isFavorite);
+  if (patch.deletedAt !== undefined) set('deleted_at', patch.deletedAt);
+  if (Object.keys(local).length === 0) return;
 
-    const columns = Object.keys(local);
-    await tx.run(
-      `UPDATE journal_entries SET ${columns.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`,
-      [...columns.map((c) => local[c] ?? null), id],
+  if (patch.journalAt !== undefined || patch.entryTimezone !== undefined) {
+    // entry_date is server-computed (not sent); keep the local copy in step.
+    local.entry_date = localDateOf(
+      new Date((local.journal_at as string | undefined) ?? current.journal_at),
+      (local.entry_timezone as string | undefined) ?? current.entry_timezone,
     );
-    await enqueue(tx, 'journal_entries', rowKey('journal_entries', { id }), {
-      kind: 'update',
-      baseRevision: current.revision,
-      patch: server,
-    });
+  }
+  local.updated_at = new Date().toISOString();
+
+  const columns = Object.keys(local);
+  await tx.run(
+    `UPDATE journal_entries SET ${columns.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`,
+    [...columns.map((c) => local[c] ?? null), id],
+  );
+  await enqueue(tx, 'journal_entries', rowKey('journal_entries', { id }), {
+    kind: 'update',
+    baseRevision: current.revision,
+    patch: server,
   });
 }
 
+// Only discard plain blank paragraphs. Preserve unsupported documents, structured
+// content (even textless checklists), linked data and unresolved conflicts.
+async function isBlank(tx: SqlDb, id: string) {
+  const entry = await getEntry(tx, id);
+  if (
+    !entry ||
+    entry.droppedContent ||
+    entry.title?.trim() ||
+    entry.contentText.trim() ||
+    plainTextOf(entry.contentJson).trim() ||
+    entry.isFavorite ||
+    entry.mood !== null
+  )
+    return false;
+  const blocks = entry.contentJson.content as
+    { type: string; content?: { type: string }[] }[] | undefined;
+  if (
+    blocks?.some(
+      (block) =>
+        block.type !== 'paragraph' ||
+        block.content?.some((node) => node.type !== 'text' && node.type !== 'hardBreak'),
+    )
+  )
+    return false;
+  const protectedData = await tx.first(
+    `SELECT 1 WHERE
+ EXISTS (SELECT 1 FROM entry_tags WHERE entry_id = ?) OR
+ EXISTS (SELECT 1 FROM entry_emotions WHERE entry_id = ?) OR
+ EXISTS (SELECT 1 FROM attachments WHERE entry_id = ?) OR
+ EXISTS (SELECT 1 FROM conflicts WHERE table_name = 'journal_entries' AND row_key = ?) OR
+ EXISTS (SELECT 1 FROM journal_entries WHERE id = ? AND content_schema_version <> ?)`,
+    [id, id, id, rowKey('journal_entries', { id }), id, CONTENT_SCHEMA_VERSION],
+  );
+  return !protectedData;
+}
+
 export const moveToTrash = (db: SqlDb, id: string) =>
-  updateEntry(db, id, { deletedAt: new Date().toISOString() });
+  db.transaction(async (tx) =>
+    (await isBlank(tx, id))
+      ? deleteInTransaction(tx, id)
+      : updateInTransaction(tx, id, { deletedAt: new Date().toISOString() }),
+  );
 
 export const restoreFromTrash = (db: SqlDb, id: string) => updateEntry(db, id, { deletedAt: null });
 
@@ -355,38 +405,43 @@ export const restoreFromTrash = (db: SqlDb, id: string) => updateEntry(db, id, {
  * the entry's own insert was cancelled, and fail on the foreign key).
  */
 export async function deletePermanently(db: SqlDb, id: string): Promise<void> {
-  await db.transaction(async (tx) => {
-    const current = await tx.first<{ revision: number }>(
-      'SELECT revision FROM journal_entries WHERE id = ?',
-      [id],
-    );
-    if (!current) return;
-    const tagLinks = await tx.all<{ tag_id: string }>(
-      'SELECT tag_id FROM entry_tags WHERE entry_id = ?',
-      [id],
-    );
-    for (const { tag_id } of tagLinks) {
-      await enqueue(tx, 'entry_tags', rowKey('entry_tags', { entry_id: id, tag_id }), {
-        kind: 'delete',
-        baseRevision: null,
-      });
-    }
-    const emotionLinks = await tx.all<{ emotion_id: number }>(
-      'SELECT emotion_id FROM entry_emotions WHERE entry_id = ?',
-      [id],
-    );
-    for (const { emotion_id } of emotionLinks) {
-      await enqueue(tx, 'entry_emotions', rowKey('entry_emotions', { entry_id: id, emotion_id }), {
-        kind: 'delete',
-        baseRevision: null,
-      });
-    }
-    await tx.run('DELETE FROM entry_tags WHERE entry_id = ?', [id]);
-    await tx.run('DELETE FROM entry_emotions WHERE entry_id = ?', [id]);
-    await tx.run('DELETE FROM journal_entries WHERE id = ?', [id]);
-    await enqueue(tx, 'journal_entries', rowKey('journal_entries', { id }), {
+  return db.transaction((tx) => deleteInTransaction(tx, id));
+}
+
+async function deleteInTransaction(tx: SqlDb, id: string) {
+  const current = await tx.first<{ revision: number }>(
+    'SELECT revision FROM journal_entries WHERE id = ?',
+    [id],
+  );
+  if (!current) return;
+  const tagLinks = await tx.all<{ tag_id: string }>(
+    'SELECT tag_id FROM entry_tags WHERE entry_id = ?',
+    [id],
+  );
+  for (const { tag_id } of tagLinks) {
+    await enqueue(tx, 'entry_tags', rowKey('entry_tags', { entry_id: id, tag_id }), {
       kind: 'delete',
-      baseRevision: current.revision,
+      baseRevision: null,
     });
+  }
+  const emotionLinks = await tx.all<{ emotion_id: number }>(
+    'SELECT emotion_id FROM entry_emotions WHERE entry_id = ?',
+    [id],
+  );
+  for (const { emotion_id } of emotionLinks) {
+    await enqueue(tx, 'entry_emotions', rowKey('entry_emotions', { entry_id: id, emotion_id }), {
+      kind: 'delete',
+      baseRevision: null,
+    });
+  }
+  // Stored files are not removed by the server's cascade, so they are
+  // scheduled for deletion here; local copies go in the next folder sweep.
+  await removeAttachmentsInTransaction(tx, { entryId: id });
+  await tx.run('DELETE FROM entry_tags WHERE entry_id = ?', [id]);
+  await tx.run('DELETE FROM entry_emotions WHERE entry_id = ?', [id]);
+  await tx.run('DELETE FROM journal_entries WHERE id = ?', [id]);
+  await enqueue(tx, 'journal_entries', rowKey('journal_entries', { id }), {
+    kind: 'delete',
+    baseRevision: current.revision,
   });
 }

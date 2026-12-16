@@ -17,6 +17,7 @@ export type FilterState = {
   favoritesOnly: boolean;
   moods: MoodLevel[];
   tagIds: string[];
+  withAttachments: boolean;
   period: Period;
 };
 
@@ -24,6 +25,7 @@ export const EMPTY_FILTERS: FilterState = {
   favoritesOnly: false,
   moods: [],
   tagIds: [],
+  withAttachments: false,
   period: 'all',
 };
 
@@ -33,13 +35,17 @@ export function toEntryFilter(state: FilterState, today: string): EntryFilter {
     favoritesOnly: state.favoritesOnly,
     moods: state.moods,
     tagIds: state.tagIds,
+    withAttachments: state.withAttachments,
     ...(state.period !== 'all' && { fromDate: addDays(today, -(PERIOD_DAYS[state.period] - 1)) }),
   };
 }
 
 /** Filters other than favorites, which has its own toggle. */
 export const activeFilterCount = (state: FilterState) =>
-  state.moods.length + state.tagIds.length + (state.period === 'all' ? 0 : 1);
+  state.moods.length +
+  state.tagIds.length +
+  (state.withAttachments ? 1 : 0) +
+  (state.period === 'all' ? 0 : 1);
 
 const toggle = <T,>(list: T[], value: T) =>
   list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
@@ -58,7 +64,7 @@ export function EntryFilters({ value, onChange, tags }: Props) {
   return (
     <View className="gap-3 pb-3">
       <View>
-        <Text className="mb-1 font-serif text-base text-text">{t('journal.period.label')}</Text>
+        <Text className="mb-1 font-title text-base text-text">{t('journal.period.label')}</Text>
         <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2">
           {(['all', 'week', 'month', 'year'] as const).map((period) => (
             <Chip
@@ -73,7 +79,7 @@ export function EntryFilters({ value, onChange, tags }: Props) {
       </View>
 
       <View>
-        <Text className="mb-1 font-serif text-base text-text">{t('mood.label')}</Text>
+        <Text className="mb-1 font-title text-base text-text">{t('mood.label')}</Text>
         <View className="flex-row gap-2">
           {MOOD_LEVELS.map((level) => {
             const Icon = MOOD_ICONS[level];
@@ -96,9 +102,18 @@ export function EntryFilters({ value, onChange, tags }: Props) {
         </View>
       </View>
 
+      <View className="flex-row">
+        <Chip
+          role="checkbox"
+          label={t('attachments.filter')}
+          selected={value.withAttachments}
+          onPress={() => onChange({ ...value, withAttachments: !value.withAttachments })}
+        />
+      </View>
+
       {tags.length > 0 ? (
         <View>
-          <Text className="mb-1 font-serif text-base text-text">{t('editor.details.tags')}</Text>
+          <Text className="mb-1 font-title text-base text-text">{t('editor.details.tags')}</Text>
           <View className="flex-row flex-wrap gap-2">
             {tags.map((tag) => (
               <Chip

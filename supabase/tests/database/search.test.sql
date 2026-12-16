@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(12);
+select plan(15);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures (as postgres)
@@ -31,6 +31,17 @@ insert into public.tags (id, user_id, name) values
 insert into public.entry_tags (entry_id, tag_id, user_id) values
   ('a1000000-0000-4000-8000-000000000002', 'a2000000-0000-4000-8000-000000000001',
    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+
+insert into public.attachments (id, user_id, entry_id, storage_path, original_filename, mime_type, size_bytes, deleted_at) values
+  ('a3000000-0000-4000-8000-000000000001', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+   'a1000000-0000-4000-8000-000000000003', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/a3/Receta.pdf',
+   'Receta de la abuela.pdf', 'application/pdf', 10, null),
+  ('a3000000-0000-4000-8000-000000000002', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+   'a1000000-0000-4000-8000-000000000001', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/a3b/old.pdf',
+   'Factura vieja.pdf', 'application/pdf', 10, now()),
+  ('b3000000-0000-4000-8000-000000000001', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+   'b1000000-0000-4000-8000-000000000001', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/b3/r.pdf',
+   'Receta secreta.pdf', 'application/pdf', 10, null);
 
 select has_index('public', 'journal_entries', 'journal_entries_search_idx', 'search index exists');
 
@@ -72,6 +83,15 @@ select lives_ok(
   'tsquery syntax and quotes in the input never raise an error'
 );
 select results_eq(
+  $$select id from public.search_entries('abuela')$$,
+  $$values ('a1000000-0000-4000-8000-000000000003'::uuid)$$,
+  'attachment file names match'
+);
+select is_empty(
+  $$select id from public.search_entries('factura')$$,
+  'removed attachments do not match'
+);
+select results_eq(
   $$select count(*) from public.search_entries('garden', 1)$$,
   $$values (1::bigint)$$,
   'p_limit caps the result'
@@ -85,6 +105,11 @@ select results_eq(
   $$select id from public.search_entries('garden')$$,
   $$values ('b1000000-0000-4000-8000-000000000001'::uuid)$$,
   'B finds only B''s entries'
+);
+select results_eq(
+  $$select id from public.search_entries('receta')$$,
+  $$values ('b1000000-0000-4000-8000-000000000001'::uuid)$$,
+  'B never matches A''s attachment names'
 );
 
 -- ---------------------------------------------------------------------------

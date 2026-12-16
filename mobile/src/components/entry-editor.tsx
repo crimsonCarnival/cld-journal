@@ -24,17 +24,23 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScreenFrame } from '@/components/screen';
 
+import { EntryAttachments } from '@/components/entry-attachments';
 import { EntryDetails } from '@/components/entry-details';
 import { deviceTimeZone } from '@/lib/format';
 import { createAutosave, type Autosave, type AutosaveStatus } from '@/services/autosave';
+import { useData } from '@/services/data-provider';
 import { getEntryEmotions, setEntryEmotions } from '@/storage/emotions';
 import { createEntry, moveToTrash, updateEntry, type Entry } from '@/storage/entries';
 import type { SqlDb } from '@/storage/sql';
 import { createTag, getEntryTags, listTags, setEntryTags, type Tag } from '@/storage/tags';
 import { editorThemeOptions } from '@/theme/editor-theme';
+import { editorFontCss } from '@/theme/fonts';
 import { useTheme } from '@/theme/theme-provider';
+
+import { GlassBackdrop } from './glass';
+import { useKeyboardVisible } from './use-keyboard-visible';
 
 /**
  * What changed since the last save. Content is read from the editor at save
@@ -76,6 +82,8 @@ export function EntryEditor({ db, syncSoon, entryId, initial, journalAt }: Props
   const { t } = useTranslation();
   const { colors, scheme } = useTheme();
 
+  const userId = useData()?.userId;
+  const compact = useKeyboardVisible();
   const [title, setTitle] = useState(initial?.title ?? '');
   const [status, setStatus] = useState<AutosaveStatus>('idle');
   const [favorite, setFavorite] = useState(initial?.isFavorite ?? false);
@@ -118,7 +126,9 @@ export function EntryEditor({ db, syncSoon, entryId, initial, journalAt }: Props
       PlaceholderBridge.configureExtension({ placeholder: t('editor.placeholder') }),
       CoreBridge.configureCSS(`
         * { background-color: ${colors.surface}; color: ${colors.text}; }
-        body { font-family: serif; font-size: 18px; line-height: 1.65; padding: 0 20px; }
+        ${editorFontCss}
+        h1, h2, h3, h4, h5, h6 { font-family: Kirsty, serif; font-weight: normal; }
+        body { font-family: SourceSerif, serif; font-size: 18px; line-height: 1.65; padding: 0 20px; }
         a { color: ${colors.accent}; }
         blockquote { border-left: 3px solid ${colors.border}; padding-left: 1rem; }
         .is-editor-empty:first-child::before { color: ${colors.muted}; }
@@ -210,7 +220,7 @@ export function EntryEditor({ db, syncSoon, entryId, initial, journalAt }: Props
   };
 
   const trash = async () => {
-    await autosaveRef.current?.flush();
+    if (!(await autosaveRef.current?.flush())) return;
     await moveToTrash(db, entryId);
     syncSoon();
     router.back();
@@ -261,8 +271,10 @@ export function EntryEditor({ db, syncSoon, entryId, initial, journalAt }: Props
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-surface">
-      <View className="flex-row items-center px-2">
+    <ScreenFrame paper>
+      <View className="mx-3 mt-2 flex-row items-center overflow-hidden rounded-xl border border-glass-edge px-1">
+        <GlassBackdrop />
+        <View pointerEvents="none" className="absolute inset-0 bg-glass" />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('editor.close')}
@@ -273,9 +285,9 @@ export function EntryEditor({ db, syncSoon, entryId, initial, journalAt }: Props
         </Pressable>
         <Text
           accessibilityLiveRegion="polite"
-          className={`flex-1 px-2 text-sm ${status === 'failed' ? 'text-danger' : 'text-muted'}`}
+          className={`font-body flex-1 px-2 text-sm ${status === 'failed' ? 'text-danger' : 'text-muted'}`}
         >
-          {t(`editor.status.${status}`)}
+          {status === 'idle' ? null : t(`editor.status.${status}`)}
         </Text>
         <Pressable
           accessibilityRole="button"
@@ -312,7 +324,7 @@ export function EntryEditor({ db, syncSoon, entryId, initial, journalAt }: Props
       </View>
 
       {initial && initial.droppedContent > 0 ? (
-        <Text className="mx-5 mb-2 rounded-lg bg-secondary p-3 text-sm text-text">
+        <Text className="font-body mx-5 mb-2 rounded-lg bg-secondary p-3 text-sm text-text">
           {t('editor.droppedContent')}
         </Text>
       ) : null}
@@ -328,12 +340,12 @@ export function EntryEditor({ db, syncSoon, entryId, initial, journalAt }: Props
         maxLength={200}
         returnKeyType="next"
         onSubmitEditing={() => editor.focus('start')}
-        className="px-5 py-2 font-serif text-[28px] text-text"
+        className={`px-5 font-title text-text ${compact ? 'py-1 text-xl' : 'py-2 text-[28px]'}`}
       />
 
       {showDetails ? (
         <ScrollView
-          className="max-h-[55%] border-b border-border"
+          className={`border-b border-border ${compact ? 'max-h-[40%]' : 'max-h-[55%]'}`}
           keyboardShouldPersistTaps="handled"
         >
           <EntryDetails
@@ -346,6 +358,15 @@ export function EntryEditor({ db, syncSoon, entryId, initial, journalAt }: Props
             onAddTag={(name) => void addTag(name).catch(() => undefined)}
             onRemoveTag={(tagId) => applyTags(tags.filter((tag) => tag.id !== tagId))}
           />
+          {userId ? (
+            <EntryAttachments
+              db={db}
+              userId={userId}
+              entryId={entryId}
+              withEntry={withEntry}
+              syncSoon={syncSoon}
+            />
+          ) : null}
         </ScrollView>
       ) : null}
 
@@ -359,6 +380,6 @@ export function EntryEditor({ db, syncSoon, entryId, initial, journalAt }: Props
       >
         <Toolbar editor={editor} items={toolbarItems} />
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </ScreenFrame>
   );
 }
