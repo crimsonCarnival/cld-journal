@@ -3,12 +3,14 @@ import { randomUUID } from 'expo-crypto';
 import { File } from 'expo-file-system';
 import type { TFunction } from 'i18next';
 import { Image } from 'expo-image';
+import { launchImageLibraryAsync } from 'expo-image-picker';
 import { FileText, Paperclip, X } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
 
 import { deleteLocalFiles, downloadFile, importFile, localFile } from '@/services/attachment-files';
+import { useSyncStatus } from '@/services/sync-status';
 import {
   addAttachment,
   listAttachments,
@@ -41,20 +43,32 @@ export function EntryAttachments({ db, userId, entryId, withEntry, syncSoon }: P
   const [items, setItems] = useState<Attachment[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const status = useSyncStatus((state) => state.status);
+  const uploaded = items.filter((item) => item.uploadState === 'uploaded').length;
 
   const reload = useCallback(() => listAttachments(db, entryId).then(setItems), [db, entryId]);
   useEffect(() => {
     void reload();
-  }, [reload]);
+  }, [reload, status]);
 
-  const add = async () => {
+  const add = async (photo = false) => {
     setMessage(null);
-    const picked = await File.pickFileAsync({ mimeTypes: [...ATTACHMENT_MIME_TYPES] });
-    if (picked.canceled) return;
     setBusy(true);
     const id = randomUUID();
     try {
-      const imported = await importFile(userId, id, picked.result);
+      let file: File;
+      let filename: string | undefined;
+      if (photo) {
+        const picked = await launchImageLibraryAsync({ mediaTypes: ['images'] });
+        if (picked.canceled || !picked.assets[0]) return;
+        file = new File(picked.assets[0].uri);
+        filename = picked.assets[0].fileName ?? undefined;
+      } else {
+        const picked = await File.pickFileAsync({ mimeTypes: [...ATTACHMENT_MIME_TYPES] });
+        if (picked.canceled) return;
+        file = picked.result;
+      }
+      const imported = await importFile(userId, id, file, filename);
       if (!imported.ok) {
         setMessage(t(`attachments.${imported.problem}`));
         return;
@@ -113,6 +127,11 @@ export function EntryAttachments({ db, userId, entryId, withEntry, syncSoon }: P
   return (
     <View className="gap-2 px-5 pb-4">
       <Text className="font-title text-lg text-text">{t('attachments.title')}</Text>
+      {uploaded < items.length && (
+        <Text accessibilityLiveRegion="polite" className="font-label text-sm text-muted">
+          {t('attachments.progress', { uploaded, total: items.length })}
+        </Text>
+      )}
       {items.map((item) => {
         const local = item.localName ? localFile(userId, item.localName) : null;
         const thumbnail = local?.exists && isImageType(item.mimeType) ? local.uri : null;
@@ -176,6 +195,14 @@ export function EntryAttachments({ db, userId, entryId, withEntry, syncSoon }: P
         <Text className="font-label text-base text-text">
           {t(busy ? 'attachments.adding' : 'attachments.add')}
         </Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        disabled={busy}
+        onPress={() => void add(true)}
+        className="min-h-12 justify-center self-start px-1 active:opacity-70"
+      >
+        <Text className="font-label text-base text-text">{t('attachments.addPhoto')}</Text>
       </Pressable>
       {message ? (
         <Text accessibilityLiveRegion="polite" className="font-body text-sm text-danger">

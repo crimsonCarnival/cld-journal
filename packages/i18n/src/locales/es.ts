@@ -185,6 +185,8 @@ export const es: Resource = {
     title: 'Archivos',
     add: 'Añadir un archivo',
     adding: 'Añadiendo…',
+    addPhoto: 'Añadir foto',
+    progress: '{{uploaded}} de {{total}} archivos subidos',
     open: 'Abrir {{name}}',
     remove: 'Quitar {{name}}',
     removeConfirmTitle: '¿Quitar este archivo?',

@@ -6,6 +6,7 @@ import {
   type AttachmentMimeType,
 } from '@journal/core';
 import { Directory, File, Paths } from 'expo-file-system';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
 import { supabase } from './supabase';
 
@@ -38,14 +39,32 @@ export type ImportResult =
  * the way. Checks the same limits the server enforces, so a file that would
  * be refused never enters the upload queue.
  */
-export async function importFile(userId: string, id: string, picked: File): Promise<ImportResult> {
-  const mimeType = attachmentMimeType(picked.name, picked.type);
+export async function importFile(
+  userId: string,
+  id: string,
+  picked: File,
+  filename = picked.name,
+): Promise<ImportResult> {
+  const mimeType = attachmentMimeType(filename, picked.type);
   const problem = attachmentProblem(picked.size, mimeType);
   if (problem || !mimeType) return { ok: false, problem: problem ?? 'unsupportedType' };
-  // HEIC needs a re-encode to lose its location data, and the module for that
-  // (expo-image-manipulator) is not installed yet. Refuse rather than upload it.
   if (mimeType === 'image/heic' || mimeType === 'image/heif') {
-    return { ok: false, problem: 'heicNotYet' };
+    const context = ImageManipulator.manipulate(picked.uri);
+    try {
+      const rendered = await context.renderAsync();
+      try {
+        const jpeg = new File((await rendered.saveAsync({ format: SaveFormat.JPEG })).uri);
+        try {
+          return await importFile(userId, id, jpeg, filename.replace(/\.[^.]+$/, '') + '.jpg');
+        } finally {
+          jpeg.delete();
+        }
+      } finally {
+        rendered.release();
+      }
+    } finally {
+      context.release();
+    }
   }
 
   const dir = folder(userId);
@@ -64,7 +83,7 @@ export async function importFile(userId: string, id: string, picked: File): Prom
   return {
     ok: true,
     file: {
-      originalFilename: picked.name,
+      originalFilename: filename,
       mimeType,
       sizeBytes: target.size,
       localName: target.name,

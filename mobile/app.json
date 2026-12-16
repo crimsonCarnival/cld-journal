@@ -24,6 +24,10 @@
     "plugins": [
       "expo-router",
       [
+        "expo-image-picker",
+        { "cameraPermission": false, "microphonePermission": false }
+      ],
+      [
         "expo-local-authentication",
         { "faceIDPermission": "Face ID unlocks your journal when the app lock is on." }
       ],

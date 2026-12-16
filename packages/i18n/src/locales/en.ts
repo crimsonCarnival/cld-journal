@@ -184,6 +184,8 @@ export const en = {
     title: 'Files',
     add: 'Add a file',
     adding: 'Adding…',
+    addPhoto: 'Add photo',
+    progress: '{{uploaded}} of {{total}} files uploaded',
     open: 'Open {{name}}',
     remove: 'Remove {{name}}',
     removeConfirmTitle: 'Remove this file?',
