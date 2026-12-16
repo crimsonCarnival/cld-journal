@@ -62,6 +62,8 @@ export const en = {
     empty: 'No entries yet. Start with a few lines about your day.',
     untitled: 'Untitled',
     favorite: 'Favorite',
+    favoritesOnly: 'Favorites only',
+    favoritesEmpty: 'No favorites yet. Tap the star in an entry to add it here.',
   },
   trash: {
     title: 'Trash',

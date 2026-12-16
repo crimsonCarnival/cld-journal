@@ -63,6 +63,8 @@ export const es: Resource = {
     empty: 'Todavía no hay entradas. Empieza con unas líneas sobre tu día.',
     untitled: 'Sin título',
     favorite: 'Favorito',
+    favoritesOnly: 'Solo favoritos',
+    favoritesEmpty: 'Aún no tienes favoritos. Toca la estrella en una entrada para añadirla aquí.',
   },
   trash: {
     title: 'Papelera',

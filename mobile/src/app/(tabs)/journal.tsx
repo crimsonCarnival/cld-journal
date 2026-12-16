@@ -17,13 +17,15 @@ export default function JournalScreen() {
   const data = useData();
   const [entries, setEntries] = useState<EntrySummary[] | null>(null);
   const [hasMore, setHasMore] = useState(false);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
 
-  // Reload when the tab regains focus, e.g. after closing the editor.
+  // Reload when the tab regains focus (e.g. after closing the editor) or the
+  // filter changes.
   useFocusEffect(
     useCallback(() => {
       if (!data) return;
       let cancelled = false;
-      void listEntries(data.db, { limit: PAGE }).then((page) => {
+      void listEntries(data.db, { limit: PAGE, favoritesOnly }).then((page) => {
         if (cancelled) return;
         setEntries(page);
         setHasMore(page.length === PAGE);
@@ -31,15 +33,17 @@ export default function JournalScreen() {
       return () => {
         cancelled = true;
       };
-    }, [data]),
+    }, [data, favoritesOnly]),
   );
 
   const loadMore = () => {
     if (!data || !entries || !hasMore) return;
-    void listEntries(data.db, { limit: PAGE, after: entries.at(-1) }).then((page) => {
-      setEntries((prev) => [...(prev ?? []), ...page]);
-      setHasMore(page.length === PAGE);
-    });
+    void listEntries(data.db, { limit: PAGE, favoritesOnly, after: entries.at(-1) }).then(
+      (page) => {
+        setEntries((prev) => [...(prev ?? []), ...page]);
+        setHasMore(page.length === PAGE);
+      },
+    );
   };
 
   const dateFormat = new Intl.DateTimeFormat(i18n.language, {
@@ -49,8 +53,25 @@ export default function JournalScreen() {
 
   return (
     <Screen title={t('tabs.journal')}>
+      <Pressable
+        accessibilityRole="switch"
+        accessibilityState={{ checked: favoritesOnly }}
+        onPress={() => setFavoritesOnly((on) => !on)}
+        className={`mb-2 min-h-10 flex-row items-center gap-2 self-start rounded-full border px-4 ${
+          favoritesOnly ? 'border-accent bg-accent' : 'border-border bg-surface'
+        }`}
+      >
+        <Star
+          color={favoritesOnly ? colors.onAccent : colors.text}
+          fill={favoritesOnly ? colors.onAccent : 'transparent'}
+          size={16}
+        />
+        <Text className={`text-sm font-medium ${favoritesOnly ? 'text-on-accent' : 'text-text'}`}>
+          {t('journal.favoritesOnly')}
+        </Text>
+      </Pressable>
       {entries?.length === 0 ? (
-        <EmptyState message={t('journal.empty')} />
+        <EmptyState message={t(favoritesOnly ? 'journal.favoritesEmpty' : 'journal.empty')} />
       ) : (
         <FlatList
           data={entries ?? []}
