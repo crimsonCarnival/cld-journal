@@ -53,13 +53,22 @@ Pass/fail checklist for the spike (all on a real device):
 Content is rendered in a WebView in options A and B. Mitigations, required
 whichever option wins:
 
-- Allowlist of node and mark types (shared in `@journal/core`); unknown nodes
-  are dropped on load and rejected on save.
+- Allowlist of node and mark types (shared in `@journal/core`); anything else
+  is dropped on load and again on save, so only allowlisted content is ever
+  stored. (Originally "rejected on save". Changed during the M3 spike: TenTap
+  ships a prebuilt Tiptap bundle whose input rules can create nodes our
+  toolbar does not offer, and rejecting would make autosave fail on content
+  the user cannot see. The allowlist therefore matches that bundle, minus
+  images.) Attribute values are validated too: heading levels, list starts,
+  checkbox state, and colors limited to hex/`rgb()`.
 - Link `href` limited to `http:`, `https:`, `mailto:`; opened externally,
   never inside the editor WebView.
 - No remote content in the editor: images only from local files or our private
   bucket via signed URLs; `originWhitelist` restricted; JavaScript bridge
-  limited to editor commands.
+  limited to editor commands. Open item for the device spike: TenTap's bundle
+  includes the image extension, so a pasted remote image is rendered (and
+  fetched) inside the WebView before the save drops it. Verify on device and,
+  if confirmed, ship a custom bundle without it or block remote loads.
 
 ## Consequences
 
