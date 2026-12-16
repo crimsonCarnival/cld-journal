@@ -1,5 +1,6 @@
 import type { ColorTokens } from '@journal/design-tokens';
 import { requireOptionalNativeModule } from 'expo';
+import { getCalendars } from 'expo-localization';
 import { Bell, BellOff, Vibrate } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,6 +21,9 @@ const batteryApi =
   Platform.OS === 'android' && !status
     ? requireOptionalNativeModule<{ getBatteryLevelAsync(): Promise<number> }>('ExpoBattery')
     : null;
+
+/** At or below this the battery turns the danger color, like the system's own warning. */
+const LOW_BATTERY = 20;
 
 export function AndroidStatus({ colors }: { colors: ColorTokens }) {
   const { t, i18n } = useTranslation();
@@ -67,25 +71,27 @@ export function AndroidStatus({ colors }: { colors: ColorTokens }) {
   }, []);
 
   const SoundIcon = mode && icons[mode];
+  const low = battery !== null && battery <= LOW_BATTERY;
+  // Read on each render (once a minute) so a changed setting shows up.
+  const uses24h = getCalendars()[0]?.uses24hourClock ?? null;
   return (
     <View
-      className="flex-row items-center justify-between px-5 py-1"
-      style={{
-        minHeight: Math.max(32, insets.top),
-      }}
+      className="flex-row items-center justify-between px-6"
+      style={{ minHeight: Math.max(32, insets.top) }}
     >
-      <Text className="font-body text-sm text-text">
+      <Text className="font-label text-[15px] text-text" style={{ fontVariant: ['tabular-nums'] }}>
         {time.toLocaleTimeString(i18n.language, {
-          hour: '2-digit',
+          hour: 'numeric',
           minute: '2-digit',
-          hour12: false,
+          // Follow the phone's 12/24-hour setting; the language's default otherwise.
+          hour12: uses24h === null ? undefined : !uses24h,
         })}
       </Text>
-      <View className="flex-row items-center gap-3">
+      <View className="flex-row items-center gap-2.5">
         {mode && SoundIcon ? (
           <SoundIcon
-            size={16}
-            color={colors.text}
+            size={15}
+            color={colors.muted}
             accessible
             accessibilityLabel={t(`deviceStatus.${mode}`)}
           />
@@ -94,13 +100,29 @@ export function AndroidStatus({ colors }: { colors: ColorTokens }) {
           <View
             accessible
             accessibilityLabel={t('deviceStatus.battery', { count: battery })}
-            className="flex-row items-center gap-1"
+            className="flex-row items-center gap-1.5"
           >
-            <Text className="font-body text-sm text-text">
+            <Text
+              className={`font-label text-[13px] ${low ? 'text-danger' : 'text-muted'}`}
+              style={{ fontVariant: ['tabular-nums'] }}
+            >
               {t('deviceStatus.percent', { count: battery })}
             </Text>
-            <View className="h-3 w-6 rounded-sm border border-text p-[1px]">
-              <View className="h-full rounded-sm bg-text" style={{ width: `${battery}%` }} />
+            <View className="flex-row items-center">
+              <View
+                className={`h-[11px] w-[22px] rounded-[3px] border p-[1.5px] ${
+                  low ? 'border-danger' : 'border-muted'
+                }`}
+              >
+                <View
+                  className={`h-full rounded-[1.5px] ${low ? 'bg-danger' : 'bg-text'}`}
+                  // A sliver stays visible at 1–5% so "nearly empty" still reads as a level.
+                  style={{ width: `${Math.max(battery, battery > 0 ? 8 : 0)}%` }}
+                />
+              </View>
+              <View
+                className={`ml-[1px] h-[5px] w-[2px] rounded-r-sm ${low ? 'bg-danger' : 'bg-muted'}`}
+              />
             </View>
           </View>
         ) : null}
