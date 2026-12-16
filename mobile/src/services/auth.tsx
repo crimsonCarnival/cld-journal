@@ -44,6 +44,9 @@ export type AuthErrorKey =
   | 'auth.errors.weakPassword'
   | 'auth.errors.samePassword'
   | 'auth.errors.rateLimited'
+  | 'auth.errors.emailRateLimited'
+  | 'auth.errors.emailInvalid'
+  | 'auth.errors.emailNotAuthorized'
   | 'errors.network'
   | 'errors.serverUnavailable'
   | 'errors.unexpected';
@@ -63,9 +66,14 @@ export function authErrorKey(error: {
       return 'auth.errors.weakPassword';
     case 'same_password':
       return 'auth.errors.samePassword';
+    case 'email_address_invalid':
+      return 'auth.errors.emailInvalid';
+    case 'email_address_not_authorized':
+      return 'auth.errors.emailNotAuthorized';
     case 'over_request_rate_limit':
-    case 'over_email_send_rate_limit':
       return 'auth.errors.rateLimited';
+    case 'over_email_send_rate_limit':
+      return 'auth.errors.emailRateLimited';
   }
   // supabase-js uses AuthRetryableFetchError both when fetch itself fails
   // (status 0: offline, DNS, timeout) and for 5xx/Cloudflare 52x from the
