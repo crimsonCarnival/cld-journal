@@ -1,4 +1,6 @@
 import 'react-native-url-polyfill/auto';
+// Before createClient: PKCE needs WebCrypto (see webcrypto.ts).
+import './webcrypto';
 
 import type { Database } from '@journal/core';
 import { createClient } from '@supabase/supabase-js';
