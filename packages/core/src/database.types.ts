@@ -403,6 +403,35 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      delete_account: { Args: Record<PropertyKey, never>; Returns: undefined };
+      search_entries: {
+        Args: { p_limit?: number; p_query: string };
+        Returns: {
+          change_seq: number;
+          change_txid: unknown;
+          content_json: NonNullable<Json>;
+          content_schema_version: number;
+          content_text: string;
+          created_at: string;
+          deleted_at: string | null;
+          entry_date: string;
+          entry_timezone: string;
+          id: string;
+          is_favorite: boolean;
+          journal_at: string;
+          mood: number | null;
+          revision: number;
+          title: string | null;
+          updated_at: string;
+          user_id: string;
+        }[];
+        SetofOptions: {
+          from: '*';
+          to: 'journal_entries';
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       sync_horizon: { Args: Record<PropertyKey, never>; Returns: string };
       sync_pull: {
         Args: {
