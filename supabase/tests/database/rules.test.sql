@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(6);
+select plan(7);
 
 select is(private.normalize_tag_name('  road   trip '), 'road trip', 'tag: trims and collapses whitespace');
 select is(private.normalize_tag_name('MÉXICO'), 'méxico', 'tag: lowercases non-ASCII (needs UTF-8 collation)');
@@ -18,6 +18,14 @@ select isnt(private.normalize_tag_name('año'), private.normalize_tag_name('ano'
 
 select ok(private.is_valid_timezone('Etc/GMT+5'), 'timezone: IANA Etc zones accepted');
 select ok(not private.is_valid_timezone('UTC+5'), 'timezone: POSIX offsets rejected');
+
+-- EMOTION_KEYS in packages/core/src/mood.ts, in order: id = position + 1.
+select results_eq(
+  'select stable_key from public.emotions order by id',
+  $$values ('happy'), ('calm'), ('grateful'), ('excited'), ('hopeful'), ('sad'), ('anxious'),
+    ('angry'), ('frustrated'), ('lonely'), ('tired'), ('confused'), ('reflective')$$,
+  'emotions: ids and keys match EMOTION_KEYS'
+);
 
 select * from finish();
 rollback;

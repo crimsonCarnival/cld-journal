@@ -1,6 +1,67 @@
 import { describe, expect, it } from 'vitest';
 
-import { isIsoDate, isValidTimeZone, localDateOf } from './dates';
+import {
+  addDays,
+  addMonths,
+  isIsoDate,
+  isValidTimeZone,
+  localDateOf,
+  monthGrid,
+  zonedTimeToUtc,
+} from './dates';
+
+describe('zonedTimeToUtc', () => {
+  it('is the inverse of the local wall clock', () => {
+    expect(zonedTimeToUtc('2026-02-28', '22:30', 'America/Bogota').toISOString()).toBe(
+      '2026-03-01T03:30:00.000Z',
+    );
+    expect(zonedTimeToUtc('2026-07-01', '00:30', 'Asia/Kolkata').toISOString()).toBe(
+      '2026-06-30T19:00:00.000Z',
+    );
+  });
+
+  it('uses the offset in force on that date, not today', () => {
+    // Madrid: UTC+1 in winter, UTC+2 in summer.
+    expect(zonedTimeToUtc('2026-01-15', '09:00', 'Europe/Madrid').toISOString()).toBe(
+      '2026-01-15T08:00:00.000Z',
+    );
+    expect(zonedTimeToUtc('2026-07-15', '09:00', 'Europe/Madrid').toISOString()).toBe(
+      '2026-07-15T07:00:00.000Z',
+    );
+  });
+
+  it('keeps the requested date across DST gaps and overlaps', () => {
+    const cases: [string, string, string][] = [
+      ['2026-03-08', '02:30', 'America/New_York'], // skipped hour
+      ['2026-11-01', '01:30', 'America/New_York'], // repeated hour
+      ['2026-09-06', '00:15', 'America/Santiago'], // DST starts at midnight
+    ];
+    for (const [date, time, zone] of cases) {
+      expect(localDateOf(zonedTimeToUtc(date, time, zone), zone)).toBe(date);
+    }
+  });
+});
+
+describe('calendar helpers', () => {
+  it('adds days across month and year ends', () => {
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2028-03-01', -1)).toBe('2028-02-29');
+  });
+
+  it('adds months across year ends', () => {
+    expect(addMonths('2026-12', 1)).toBe('2027-01');
+    expect(addMonths('2026-01', -1)).toBe('2025-12');
+  });
+
+  it('lays out a month in whole weeks for either week start', () => {
+    // December 2026 starts on a Tuesday and has 31 days.
+    const sunday = monthGrid('2026-12', 0);
+    expect(sunday.slice(0, 3)).toEqual([null, null, '2026-12-01']);
+    expect(sunday.length % 7).toBe(0);
+    expect(sunday.filter(Boolean)).toHaveLength(31);
+    expect(monthGrid('2026-12', 1).slice(0, 2)).toEqual([null, '2026-12-01']);
+  });
+});
 
 describe('localDateOf', () => {
   // 2026-03-01 03:30 UTC = Feb 28 22:30 in Bogotá (UTC-5), Mar 1 04:30 in Madrid (UTC+1)
