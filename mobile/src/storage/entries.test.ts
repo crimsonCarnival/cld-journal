@@ -170,6 +170,24 @@ describe('trash', () => {
 });
 
 describe('listEntries', () => {
+  it('carries a styled preview of the text, and none for unreadable JSON', async () => {
+    await createEntry(db, {
+      id: id(1),
+      journalAt: '2026-12-09T10:00:00Z',
+      entryTimezone: 'UTC',
+      contentJson: {
+        type: 'doc',
+        content: [
+          { type: 'paragraph', content: [{ type: 'text', text: 'hi', marks: [{ type: 'bold' }] }] },
+        ],
+      },
+    });
+    expect((await listEntries(db))[0]?.preview).toEqual([
+      { kind: 'paragraph', runs: [{ text: 'hi', bold: true }] },
+    ]);
+    await db.run("UPDATE journal_entries SET content_json = 'bad'");
+    expect((await listEntries(db))[0]?.preview).toEqual([]);
+  });
   it('pages newest first without skipping entries that share a timestamp', async () => {
     for (let n = 1; n <= 5; n++) {
       await createEntry(db, {

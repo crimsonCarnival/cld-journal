@@ -7,6 +7,7 @@ import {
   isEmptyDoc,
   isSafeHref,
   plainTextOf,
+  previewBlocksOf,
   sanitizeDoc,
   toEditorDoc,
   withoutImagesOf,
@@ -212,5 +213,55 @@ describe('inline photos (ADR 0002)', () => {
       content: [p(t('a')), img({ src: `attachment:${ID}`, alt: 'b' })],
     };
     expect(plainTextOf(doc)).toBe('a');
+  });
+});
+
+describe('previewBlocksOf', () => {
+  const text = (value: string, ...marks: string[]) => ({
+    type: 'text',
+    text: value,
+    ...(marks.length && { marks: marks.map((type) => ({ type })) }),
+  });
+
+  it('keeps drawable marks per run and tags block kinds', () => {
+    const doc = {
+      type: 'doc' as const,
+      content: [
+        { type: 'heading', attrs: { level: 2 }, content: [text('Day')] },
+        {
+          type: 'paragraph',
+          content: [text('a '), text('b', 'bold', 'link'), text('c', 'italic')],
+        },
+        {
+          type: 'bulletList',
+          content: [
+            { type: 'listItem', content: [{ type: 'paragraph', content: [text('item')] }] },
+          ],
+        },
+        { type: 'blockquote', content: [{ type: 'paragraph', content: [text('q', 'underline')] }] },
+        { type: 'image', attrs: { src: 'attachment:x' } },
+        { type: 'paragraph' },
+      ],
+    };
+    expect(previewBlocksOf(doc)).toEqual([
+      { kind: 'heading', runs: [{ text: 'Day' }] },
+      {
+        kind: 'paragraph',
+        runs: [{ text: 'a ' }, { text: 'b', bold: true }, { text: 'c', italic: true }],
+      },
+      { kind: 'listItem', runs: [{ text: 'item' }] },
+      { kind: 'quote', runs: [{ text: 'q', underline: true }] },
+    ]);
+  });
+
+  it('stops after maxChars', () => {
+    const doc = {
+      type: 'doc' as const,
+      content: [
+        { type: 'paragraph', content: [text('abcdef')] },
+        { type: 'paragraph', content: [text('never')] },
+      ],
+    };
+    expect(previewBlocksOf(doc, 4)).toEqual([{ kind: 'paragraph', runs: [{ text: 'abcd' }] }]);
   });
 });

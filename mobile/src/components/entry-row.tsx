@@ -1,4 +1,4 @@
-import { MOOD_KEYS } from '@journal/core';
+import { MOOD_KEYS, type PreviewBlock } from '@journal/core';
 import { router } from 'expo-router';
 import { Star } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
@@ -20,6 +20,40 @@ type Props = {
   lead?: 'time' | 'day' | 'weekday' | 'date';
 };
 
+/** The preview as one run of native text: blocks flow inline, marks keep their style. */
+function RichPreview({ blocks }: { blocks: PreviewBlock[] }) {
+  return (
+    <Text numberOfLines={2} className="mt-1 font-body text-base text-muted">
+      {blocks.map((block, b) => (
+        <Text key={b} className={block.kind === 'heading' ? 'font-label text-text' : undefined}>
+          {b > 0 ? '  ' : ''}
+          {block.kind === 'listItem' ? '• ' : ''}
+          {block.runs.map((run, r) => (
+            <Text
+              key={r}
+              style={{
+                // One Source Serif weight is loaded: bold is synthesized where the platform can.
+                fontWeight: run.bold ? 'bold' : undefined,
+                fontStyle: run.italic || block.kind === 'quote' ? 'italic' : undefined,
+                textDecorationLine:
+                  run.underline && run.strike
+                    ? 'underline line-through'
+                    : run.underline
+                      ? 'underline'
+                      : run.strike
+                        ? 'line-through'
+                        : undefined,
+              }}
+            >
+              {run.text}
+            </Text>
+          ))}
+        </Text>
+      ))}
+    </Text>
+  );
+}
+
 /** One entry in a list: title or preview, time, mood, tags and favorite. */
 export function EntryRow({ entry, tags = [], lead = 'time' }: Props) {
   const { t, i18n } = useTranslation();
@@ -27,10 +61,13 @@ export function EntryRow({ entry, tags = [], lead = 'time' }: Props) {
   const MoodIcon = MOOD_ICONS[entry.mood ?? 3];
   const time = formatEntryTime(entry.journalAt, entry.entryTimezone, i18n.language);
   // Untitled entries lead with their text instead of a placeholder title.
-  const heading = entry.title ?? (entry.contentText.split('\n')[0] || t('journal.untitled'));
-  const preview = entry.title
-    ? entry.contentText
-    : entry.contentText.split('\n').slice(1).join(' ');
+  const firstBlock = entry.preview[0]?.runs
+    .map((run) => run.text)
+    .join('')
+    .trim();
+  const heading = entry.title ?? (firstBlock || t('journal.untitled'));
+  // Untitled: the first block is the heading, so the preview starts after it.
+  const preview = entry.title ? entry.preview : entry.preview.slice(1);
 
   const day = Number(entry.entryDate.slice(8));
   const under =
@@ -73,11 +110,7 @@ export function EntryRow({ entry, tags = [], lead = 'time' }: Props) {
             />
           ) : null}
         </View>
-        {preview ? (
-          <Text numberOfLines={2} className="mt-1 font-body text-base text-muted">
-            {preview}
-          </Text>
-        ) : null}
+        {preview.length > 0 ? <RichPreview blocks={preview} /> : null}
         {tags.length > 0 ? (
           <Text numberOfLines={1} className="mt-1 font-body text-xs text-muted">
             {tags.map((tag) => `#${tag.name}`).join('  ')}

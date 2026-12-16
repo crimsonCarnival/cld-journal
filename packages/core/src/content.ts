@@ -291,3 +291,64 @@ export function fromEditorDoc(input: unknown): unknown {
     return id ? { ...node, attrs: { ...node.attrs, src: attachmentSrc(id) } } : node;
   });
 }
+
+/** A piece of preview text with the marks a list row can draw natively. */
+export type PreviewRun = {
+  text: string;
+  bold?: true;
+  italic?: true;
+  underline?: true;
+  strike?: true;
+  code?: true;
+};
+export type PreviewBlock = {
+  kind: 'paragraph' | 'heading' | 'listItem' | 'quote';
+  runs: PreviewRun[];
+};
+
+const PREVIEW_MARKS = ['bold', 'italic', 'underline', 'strike', 'code'] as const;
+
+/**
+ * The start of a document as styled runs for list rows, up to `maxChars` of
+ * text: no WebView per row. Links, colors and photos are left out.
+ */
+export function previewBlocksOf(doc: RichTextDoc, maxChars = 280): PreviewBlock[] {
+  const blocks: PreviewBlock[] = [];
+  let left = maxChars;
+
+  const textBlock = (node: RichTextNode, kind: PreviewBlock['kind']) => {
+    const runs: PreviewRun[] = [];
+    for (const child of node.content ?? []) {
+      if (left <= 0) break;
+      if (child.type === 'hardBreak') {
+        runs.push({ text: ' ' });
+        continue;
+      }
+      if (child.type !== 'text' || !child.text) continue;
+      const run: PreviewRun = { text: child.text.slice(0, left) };
+      for (const mark of child.marks ?? []) {
+        if ((PREVIEW_MARKS as readonly string[]).includes(mark.type)) {
+          run[mark.type as (typeof PREVIEW_MARKS)[number]] = true;
+        }
+      }
+      left -= run.text.length;
+      runs.push(run);
+    }
+    if (runs.some((run) => run.text.trim())) blocks.push({ kind, runs });
+  };
+
+  const walk = (node: RichTextNode, kind: PreviewBlock['kind']) => {
+    if (left <= 0) return;
+    if (node.type === 'paragraph') return textBlock(node, kind);
+    if (node.type === 'heading') return textBlock(node, 'heading');
+    const inner =
+      node.type === 'listItem' || node.type === 'taskItem'
+        ? 'listItem'
+        : node.type === 'blockquote'
+          ? 'quote'
+          : kind;
+    node.content?.forEach((child) => walk(child, inner));
+  };
+  (doc.content as RichTextNode[] | undefined)?.forEach((node) => walk(node, 'paragraph'));
+  return blocks;
+}

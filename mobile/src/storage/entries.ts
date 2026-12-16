@@ -4,7 +4,9 @@ import {
   EMPTY_DOC,
   localDateOf,
   plainTextOf,
+  previewBlocksOf,
   sanitizeDoc,
+  type PreviewBlock,
   type MoodLevel,
   type RichTextDoc,
 } from '@journal/core';
@@ -34,8 +36,10 @@ export type Entry = {
   readOnly: boolean;
 };
 
-/** Summary for lists: no document, just a preview. */
-export type EntrySummary = Omit<Entry, 'contentJson' | 'droppedContent' | 'readOnly'>;
+/** Summary for lists: no document, just a styled preview of its start. */
+export type EntrySummary = Omit<Entry, 'contentJson' | 'droppedContent' | 'readOnly'> & {
+  preview: PreviewBlock[];
+};
 
 type Row = {
   id: string;
@@ -54,9 +58,9 @@ type Row = {
 };
 
 /** A row selected with SUMMARY_COLUMNS. */
-export type SummaryRow = Omit<Row, 'content_json'>;
+export type SummaryRow = Row;
 
-const SUMMARY_COLUMNS = `id, title, content_text, journal_at, entry_timezone, entry_date, mood,
+const SUMMARY_COLUMNS = `id, title, content_text, content_json, journal_at, entry_timezone, entry_date, mood,
   is_favorite, deleted_at, created_at, updated_at, revision`;
 
 /** The same columns qualified with alias `e`, for queries that join. */
@@ -64,8 +68,18 @@ export const SUMMARY_COLUMNS_E = SUMMARY_COLUMNS.split(',')
   .map((column) => `e.${column.trim()}`)
   .join(', ');
 
+/** The start of the stored document, sanitized; unreadable JSON gives no preview. */
+function previewOf(json: string): PreviewBlock[] {
+  try {
+    return previewBlocksOf(sanitizeDoc(JSON.parse(json)).doc);
+  } catch {
+    return [];
+  }
+}
+
 export function toSummary(row: SummaryRow): EntrySummary {
   return {
+    preview: previewOf(row.content_json),
     id: row.id,
     title: row.title,
     contentText: row.content_text,
@@ -83,7 +97,7 @@ export function toSummary(row: SummaryRow): EntrySummary {
 
 export async function getEntry(db: SqlDb, id: string): Promise<Entry | null> {
   const row = await db.first<Row & { content_schema_version: number }>(
-    `SELECT ${SUMMARY_COLUMNS}, content_json, content_schema_version FROM journal_entries WHERE id = ?`,
+    `SELECT ${SUMMARY_COLUMNS}, content_schema_version FROM journal_entries WHERE id = ?`,
     [id],
   );
   if (!row) return null;
@@ -94,8 +108,9 @@ export async function getEntry(db: SqlDb, id: string): Promise<Entry | null> {
     // Corrupt local JSON: sanitizeDoc turns it into an empty doc and counts it.
   }
   const { doc, dropped } = sanitizeDoc(parsed);
+  const { preview: _preview, ...summary } = toSummary(row);
   return {
-    ...toSummary(row),
+    ...summary,
     contentJson: doc,
     droppedContent: dropped,
     readOnly: row.content_schema_version > CONTENT_SCHEMA_VERSION,
