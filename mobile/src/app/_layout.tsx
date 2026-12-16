@@ -33,6 +33,7 @@ function RootNavigator() {
           name="entry/new"
           options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
         />
+        <Stack.Screen name="entry/[id]" />
         <Stack.Screen name="reset-password" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>

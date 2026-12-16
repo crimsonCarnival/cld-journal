@@ -14,7 +14,13 @@ import { supabaseSyncApi } from './supabase-sync-api';
 import { runSync } from './sync-engine';
 import { useSyncStatus } from './sync-status';
 
-type Data = { userId: string; db: SqlDb; syncNow: () => Promise<void> };
+type Data = {
+  userId: string;
+  db: SqlDb;
+  syncNow: () => Promise<void>;
+  /** Call after a local write: syncs once writes pause for a moment. */
+  syncSoon: () => void;
+};
 
 const DataContext = createContext<Data | null>(null);
 
@@ -107,7 +113,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         }),
       );
 
-      setData({ userId, db: opened, syncNow });
+      setData({ userId, db: opened, syncNow, syncSoon });
       void syncNow();
     })();
 
