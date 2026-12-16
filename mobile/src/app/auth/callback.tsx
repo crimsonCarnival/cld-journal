@@ -42,7 +42,7 @@ export default function AuthCallbackScreen() {
   if (!code || exchangeFailed) {
     return (
       <AuthLayout title={t('common.appName')}>
-        <Text className="mb-6 text-base text-text">{t('auth.callback.failed')}</Text>
+        <Text className="font-body mb-6 text-base text-text">{t('auth.callback.failed')}</Text>
         <TextButton label={t('auth.backToSignIn')} onPress={() => router.replace('/sign-in')} />
       </AuthLayout>
     );
@@ -51,7 +51,7 @@ export default function AuthCallbackScreen() {
   return (
     <View className="flex-1 items-center justify-center bg-background">
       <ActivityIndicator color={colors.accent} />
-      <Text className="mt-4 text-base text-muted">{t('auth.callback.working')}</Text>
+      <Text className="font-body mt-4 text-base text-muted">{t('auth.callback.working')}</Text>
     </View>
   );
 }

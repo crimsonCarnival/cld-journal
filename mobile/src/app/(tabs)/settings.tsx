@@ -1,59 +1,31 @@
-import type { LanguagePreference } from '@journal/i18n';
 import { router } from 'expo-router';
-import { Check } from 'lucide-react-native';
+import {
+  Check,
+  CircleUserRound,
+  CloudSync,
+  LogOut,
+  Moon,
+  Smile,
+  Smartphone,
+  Sun,
+  Tags,
+  Trash2,
+} from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
-import { TextButton } from '@/components/form';
 import { LinkRow, Screen, SectionTitle } from '@/components/screen';
 import { useAuth } from '@/services/auth';
 import { signOutAndWipe, useData } from '@/services/data-provider';
 import { useSyncStatus } from '@/services/sync-status';
 import { unsyncedCount } from '@/storage/outbox';
-import { usePreferences, type ThemePreference } from '@/stores/preferences';
+import { usePreferences } from '@/stores/preferences';
 import { useTheme } from '@/theme/theme-provider';
-
-type Option<T extends string> = { value: T; label: string };
-
-function OptionGroup<T extends string>({
-  title,
-  options,
-  selected,
-  onSelect,
-}: {
-  title: string;
-  options: Option<T>[];
-  selected: T;
-  onSelect: (value: T) => void;
-}) {
-  const { colors } = useTheme();
-  return (
-    <View>
-      <SectionTitle>{title}</SectionTitle>
-      <View accessibilityRole="radiogroup" className="border-t border-border">
-        {options.map((option) => {
-          const isSelected = option.value === selected;
-          return (
-            <Pressable
-              key={option.value}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: isSelected }}
-              onPress={() => onSelect(option.value)}
-              className="min-h-14 flex-row items-center justify-between border-b border-border active:bg-secondary"
-            >
-              <Text className="text-base text-text">{option.label}</Text>
-              {isSelected ? <Check color={colors.accent} size={20} /> : null}
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
-  );
-}
 
 function AccountSection() {
   const { t, i18n } = useTranslation();
   const { session } = useAuth();
+  const { colors } = useTheme();
   const data = useData();
   const { status, lastSyncedAt, unsynced } = useSyncStatus();
 
@@ -90,17 +62,35 @@ function AccountSection() {
   return (
     <View className="mb-8">
       <SectionTitle>{t('settings.account')}</SectionTitle>
-      <View className="border-y border-border py-3">
-        <Text className="text-base text-text">{session?.user.email}</Text>
-        <Text accessibilityLiveRegion="polite" className="mt-1 text-sm text-muted">
+      <View className="gap-2 border-y border-border py-4">
+        <View className="flex-row items-center gap-3">
+          <CircleUserRound color={colors.accent} size={26} />
+          <Text className="flex-1 font-body text-lg text-text">{session?.user.email}</Text>
+        </View>
+        <Text accessibilityLiveRegion="polite" className="font-body mt-1 text-sm text-muted">
           {t(`settings.syncStatus.${status}`)}
         </Text>
-        <Text className="text-sm text-muted">
+        <Text className="font-body text-sm text-muted">
           {unsynced > 0 ? t('settings.unsynced', { count: unsynced }) : lastSynced}
         </Text>
       </View>
-      <TextButton label={t('settings.syncNow')} onPress={() => void data?.syncNow()} />
-      <TextButton label={t('auth.signOut')} onPress={() => void signOut()} />
+      <Pressable
+        accessibilityRole="button"
+        disabled={status === 'syncing'}
+        onPress={() => void data?.syncNow()}
+        className="mt-3 min-h-[72px] w-full py-4 flex-row items-center justify-center gap-3 rounded-xl bg-accent px-4 active:opacity-80"
+      >
+        <CloudSync color={colors.onAccent} size={28} />
+        <Text className="shrink font-label text-xl text-on-accent">{t('settings.syncNow')}</Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => void signOut()}
+        className="mt-3 min-h-16 flex-row items-center justify-center gap-3 rounded-xl border border-border-strong px-4 active:bg-secondary"
+      >
+        <LogOut color={colors.danger} size={22} />
+        <Text className="shrink font-label text-lg text-danger">{t('auth.signOut')}</Text>
+      </Pressable>
     </View>
   );
 }
@@ -109,36 +99,81 @@ export default function SettingsScreen() {
   const { t } = useTranslation();
   const { theme, language, setTheme, setLanguage } = usePreferences();
 
-  const themes: Option<ThemePreference>[] = (['system', 'light', 'dark'] as const).map((value) => ({
-    value,
-    label: t(`settings.theme.${value}`),
-  }));
-  const languages: Option<LanguagePreference>[] = (['system', 'en', 'es'] as const).map(
-    (value) => ({
-      value,
-      label: t(`settings.languageOption.${value}`),
-    }),
-  );
+  const { colors } = useTheme();
+  const themeIcons = { system: Smartphone, light: Sun, dark: Moon };
 
   return (
     <Screen title={t('tabs.settings')}>
-      <ScrollView>
-        <OptionGroup
-          title={t('settings.theme.label')}
-          options={themes}
-          selected={theme}
-          onSelect={setTheme}
-        />
-        <OptionGroup
-          title={t('settings.language')}
-          options={languages}
-          selected={language}
-          onSelect={setLanguage}
-        />
-        <View className="mt-8 border-t border-border">
-          <LinkRow label={t('tagManager.open')} onPress={() => router.push('/tags')} />
-          <LinkRow label={t('moodHistory.open')} onPress={() => router.push('/mood-history')} />
-          <LinkRow label={t('trash.open')} onPress={() => router.push('/trash')} />
+      <ScrollView
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        contentContainerClassName="pb-4"
+      >
+        <Text accessibilityRole="header" className="mb-3 mt-2 font-title text-2xl text-text">
+          {t('settings.theme.label')}
+        </Text>
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel={t('settings.theme.label')}
+          className="flex-row flex-wrap gap-2"
+        >
+          {(['system', 'light', 'dark'] as const).map((value) => {
+            const Icon = themeIcons[value];
+            const selected = theme === value;
+            return (
+              <Pressable
+                key={value}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
+                onPress={() => setTheme(value)}
+                className={`min-h-[104px] min-w-[88px] grow basis-[28%] items-center justify-center gap-2 rounded-xl border px-2 py-4 active:opacity-80 ${selected ? 'border-accent bg-accent' : 'border-border-strong'}`}
+              >
+                <Icon size={26} color={selected ? colors.onAccent : colors.accent} />
+                <Text
+                  className={`text-center font-label text-base ${selected ? 'text-on-accent' : 'text-text'}`}
+                >
+                  {t(`settings.theme.${value}`)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <SectionTitle>{t('settings.language')}</SectionTitle>
+        <View className="border-t border-border">
+          <View accessibilityRole="radiogroup" accessibilityLabel={t('settings.language')}>
+            {(['system', 'en', 'es'] as const).map((value) => {
+              const selected = language === value;
+              return (
+                <Pressable
+                  key={value}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: selected }}
+                  onPress={() => setLanguage(value)}
+                  className={`min-h-16 flex-row items-center gap-3 border-b border-border px-1 py-3 active:bg-secondary`}
+                >
+                  <Text className="flex-1 font-body text-lg text-text">
+                    {t(`settings.languageOption.${value}`)}
+                  </Text>
+                  <View
+                    className={`size-6 items-center justify-center rounded-full border ${selected ? 'border-accent bg-accent' : 'border-border-strong'}`}
+                  >
+                    {selected ? <Check color={colors.onAccent} size={16} strokeWidth={3} /> : null}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+        <SectionTitle>{t('tabs.journal')}</SectionTitle>
+        <View className="border-t border-border">
+          <LinkRow icon={Tags} label={t('tagManager.open')} onPress={() => router.push('/tags')} />
+          <LinkRow
+            icon={Smile}
+            label={t('moodHistory.open')}
+            onPress={() => router.push('/mood-history')}
+          />
+          <LinkRow icon={Trash2} label={t('trash.open')} onPress={() => router.push('/trash')} />
         </View>
         <AccountSection />
       </ScrollView>

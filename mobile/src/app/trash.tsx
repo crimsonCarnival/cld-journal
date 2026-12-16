@@ -2,7 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, FlatList, Pressable, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScreenFrame } from '@/components/screen';
 
 import { BackHeader, EmptyState } from '@/components/screen';
 import { useData } from '@/services/data-provider';
@@ -59,7 +59,7 @@ export default function TrashScreen() {
   const dateFormat = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' });
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <ScreenFrame>
       <BackHeader title={t('trash.title')} />
 
       {entries?.length === 0 ? (
@@ -71,14 +71,14 @@ export default function TrashScreen() {
           keyExtractor={(entry) => entry.id}
           renderItem={({ item }) => (
             <View className="border-b border-border py-4">
-              <Text numberOfLines={1} className="font-serif text-lg font-semibold text-text">
+              <Text numberOfLines={1} className="font-title text-xl text-text">
                 {item.title ?? t('journal.untitled')}
               </Text>
-              <Text className="text-xs text-muted">
+              <Text className="font-body text-xs text-muted">
                 {dateFormat.format(new Date(item.journalAt))}
               </Text>
               {item.contentText ? (
-                <Text numberOfLines={2} className="mt-1 font-serif text-base text-muted">
+                <Text numberOfLines={2} className="mt-1 font-body text-base text-muted">
                   {item.contentText}
                 </Text>
               ) : null}
@@ -88,22 +88,20 @@ export default function TrashScreen() {
                   onPress={() => void restore(item.id)}
                   className="min-h-11 justify-center rounded-lg bg-secondary px-4 active:opacity-70"
                 >
-                  <Text className="text-sm font-medium text-text">{t('trash.restore')}</Text>
+                  <Text className="font-label text-sm text-text">{t('trash.restore')}</Text>
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => confirmDelete(item.id)}
                   className="min-h-11 justify-center rounded-lg px-4 active:bg-secondary"
                 >
-                  <Text className="text-sm font-medium text-danger">
-                    {t('trash.deleteForever')}
-                  </Text>
+                  <Text className="font-label text-sm text-danger">{t('trash.deleteForever')}</Text>
                 </Pressable>
               </View>
             </View>
           )}
         />
       )}
-    </SafeAreaView>
+    </ScreenFrame>
   );
 }

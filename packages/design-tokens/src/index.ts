@@ -9,6 +9,12 @@ export type ColorTokens = {
   background: string;
   /** Raised surfaces: sheets, editor page, list rows. */
   surface: string;
+  /** Translucent surface and reflective edge for glass panels. */
+  glass: string;
+  glassEdge: string;
+  /** Ambient colors behind glass surfaces. */
+  glowBlue: string;
+  glowViolet: string;
   /** Subtle fills: chips, pressed states, secondary buttons. */
   secondary: string;
   /** Hairline separators. Decorative only — below 3:1 by design. */
@@ -31,26 +37,34 @@ export const colors: Record<ColorScheme, ColorTokens> = {
   light: {
     background: '#F8FAFC',
     surface: '#FFFFFF',
+    glass: '#FFFFFF91',
+    glassEdge: '#FFFFFFE6',
+    glowBlue: '#CEE2F8',
+    glowViolet: '#E3DAF3',
     secondary: '#F1F5F9',
     border: '#E2E8F0',
     borderStrong: '#64748B',
     // Spec value #64748B is 4.34:1 on `secondary` (fails AA 4.5:1); slate-600 passes everywhere.
     muted: '#475569',
     text: '#0F172A',
-    accent: '#334155',
+    accent: '#443C73',
     onAccent: '#F8FAFC',
     danger: '#B91C1C',
   },
   dark: {
     background: '#0F172A',
     surface: '#1E293B',
+    glass: '#162238BC',
+    glassEdge: '#BBCFF64D',
+    glowBlue: '#263E65',
+    glowViolet: '#403453',
     secondary: '#334155',
     border: '#475569',
-    borderStrong: '#64748B',
+    borderStrong: '#8091AC',
     // Spec value #94A3B8 is 4.15:1 on `secondary`; slate-300 passes everywhere.
     muted: '#CBD5E1',
     text: '#F8FAFC',
-    accent: '#CBD5E1',
+    accent: '#D7C9FF',
     onAccent: '#0F172A',
     danger: '#FCA5A5',
   },
@@ -68,6 +82,7 @@ export const spacing = {
   8: 32,
   10: 40,
   12: 48,
+  14: 56,
   16: 64,
 } as const;
 
@@ -75,6 +90,8 @@ export const radii = {
   sm: 4,
   md: 8,
   lg: 12,
+  xl: 20,
+  '2xl': 28,
   full: 9999,
 } as const;
 

@@ -3,7 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScreenFrame } from '@/components/screen';
 
 import { Chip } from '@/components/chip';
 import { MOOD_ICONS } from '@/components/entry-details';
@@ -72,7 +72,7 @@ export default function MoodHistoryScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <ScreenFrame>
       <BackHeader title={t('moodHistory.title')} />
       <ScrollView className="px-4">
         <View accessibilityRole="radiogroup" className="mb-4 mt-2 flex-row flex-wrap gap-2">
@@ -88,7 +88,7 @@ export default function MoodHistoryScreen() {
         </View>
 
         {!stats ? null : total < MIN_MOOD_ENTRIES ? (
-          <Text className="py-6 text-base text-muted">{t('moodHistory.notEnough')}</Text>
+          <Text className="font-body py-6 text-base text-muted">{t('moodHistory.notEnough')}</Text>
         ) : (
           <>
             <SectionTitle>{t('moodHistory.distribution')}</SectionTitle>
@@ -105,7 +105,7 @@ export default function MoodHistoryScreen() {
                   className="mb-2 flex-row items-center gap-2"
                 >
                   <Icon color={colors.text} size={20} />
-                  <Text className="w-28 text-sm text-text" numberOfLines={1}>
+                  <Text className="font-body w-28 text-sm text-text" numberOfLines={1}>
                     {label}
                   </Text>
                   <View className="h-3 flex-1 overflow-hidden rounded-full bg-secondary">
@@ -114,14 +114,14 @@ export default function MoodHistoryScreen() {
                       style={{ width: `${percent}%` }}
                     />
                   </View>
-                  <Text className="w-10 text-right text-sm text-muted">{count}</Text>
+                  <Text className="font-body w-10 text-right text-sm text-muted">{count}</Text>
                 </View>
               );
             })}
 
             <SectionTitle>{t('moodHistory.emotions')}</SectionTitle>
             {stats.emotions.length === 0 ? (
-              <Text className="text-sm text-muted">{t('moodHistory.noEmotions')}</Text>
+              <Text className="font-body text-sm text-muted">{t('moodHistory.noEmotions')}</Text>
             ) : (
               <View className="flex-row flex-wrap gap-2">
                 {stats.emotions.map(({ key, count }) => (
@@ -129,8 +129,8 @@ export default function MoodHistoryScreen() {
                     key={key}
                     className="min-h-9 flex-row items-center gap-1 rounded-full border border-border bg-surface px-3"
                   >
-                    <Text className="text-sm text-text">{t(`emotion.${key}`)}</Text>
-                    <Text className="text-sm text-muted">{count}</Text>
+                    <Text className="font-body text-sm text-text">{t(`emotion.${key}`)}</Text>
+                    <Text className="font-body text-sm text-muted">{count}</Text>
                   </View>
                 ))}
               </View>
@@ -159,7 +159,7 @@ export default function MoodHistoryScreen() {
                         <View className="size-1.5 rounded-full bg-border" />
                       )}
                     </View>
-                    <Text className="text-[10px] text-muted">{weekdayOf(date)}</Text>
+                    <Text className="font-body text-[10px] text-muted">{weekdayOf(date)}</Text>
                   </View>
                 );
               })}
@@ -167,6 +167,6 @@ export default function MoodHistoryScreen() {
           </>
         ) : null}
       </ScrollView>
-    </SafeAreaView>
+    </ScreenFrame>
   );
 }

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
 import { MOOD_ICONS } from '@/components/entry-details';
-import { formatEntryTime, formatShortDate } from '@/lib/format';
+import { formatEntryTime, formatShortDate, formatWeekday } from '@/lib/format';
 import type { EntrySummary } from '@/storage/entries';
 import type { Tag } from '@/storage/tags';
 import { useTheme } from '@/theme/theme-provider';
@@ -13,12 +13,15 @@ import { useTheme } from '@/theme/theme-provider';
 type Props = {
   entry: EntrySummary;
   tags?: Tag[];
-  /** Lists not grouped by day (search) show the date too. */
-  showDate?: boolean;
+  /**
+   * What the date column shows. Lists grouped under a day heading only need the
+   * time; the others say which day.
+   */
+  lead?: 'time' | 'day' | 'weekday' | 'date';
 };
 
 /** One entry in a list: title or preview, time, mood, tags and favorite. */
-export function EntryRow({ entry, tags = [], showDate = false }: Props) {
+export function EntryRow({ entry, tags = [], lead = 'time' }: Props) {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const MoodIcon = MOOD_ICONS[entry.mood ?? 3];
@@ -29,46 +32,54 @@ export function EntryRow({ entry, tags = [], showDate = false }: Props) {
     ? entry.contentText
     : entry.contentText.split('\n').slice(1).join(' ');
 
+  const day = Number(entry.entryDate.slice(8));
+  const under =
+    lead === 'weekday'
+      ? formatWeekday(entry.entryDate, i18n.language).slice(0, 3)
+      : lead === 'date'
+        ? formatShortDate(entry.entryDate, i18n.language)
+        : time;
+
   return (
     <Pressable
       accessibilityRole="button"
       onPress={() => router.push({ pathname: '/entry/[id]', params: { id: entry.id } })}
-      className="border-b border-border py-4 active:bg-secondary"
+      className="min-h-12 flex-row gap-3 border-b border-border py-4 active:bg-secondary"
     >
-      <View className="flex-row items-center gap-2">
-        <Text numberOfLines={1} className="flex-1 font-serif text-lg font-semibold text-text">
-          {heading}
-        </Text>
-        {entry.isFavorite ? (
-          <Star
-            accessibilityLabel={t('journal.favorite')}
-            color={colors.muted}
-            fill={colors.muted}
-            size={16}
-          />
-        ) : null}
+      <View className="w-14 items-center">
+        {lead === 'time' ? null : (
+          <Text className="font-title text-[28px] leading-[32px] text-accent">{day}</Text>
+        )}
+        <Text className="text-center font-body text-xs capitalize text-muted">{under}</Text>
       </View>
-      {preview ? (
-        <Text numberOfLines={2} className="mt-1 font-serif text-base text-muted">
-          {preview}
-        </Text>
-      ) : null}
-      <View className="mt-2 flex-row items-center gap-3">
-        {showDate ? (
-          <Text className="text-xs text-muted">
-            {formatShortDate(entry.entryDate, i18n.language)}
+      <View className="flex-1">
+        <View className="flex-row items-center gap-2">
+          <Text numberOfLines={1} className="flex-1 font-title text-xl text-text">
+            {heading}
+          </Text>
+          {entry.isFavorite ? (
+            <Star
+              accessibilityLabel={t('journal.favorite')}
+              color={colors.accent}
+              fill={colors.accent}
+              size={16}
+            />
+          ) : null}
+          {entry.mood ? (
+            <MoodIcon
+              accessibilityLabel={t(`mood.${MOOD_KEYS[entry.mood]}`)}
+              color={colors.muted}
+              size={18}
+            />
+          ) : null}
+        </View>
+        {preview ? (
+          <Text numberOfLines={2} className="mt-1 font-body text-base text-muted">
+            {preview}
           </Text>
         ) : null}
-        <Text className="text-xs text-muted">{time}</Text>
-        {entry.mood ? (
-          <MoodIcon
-            accessibilityLabel={t(`mood.${MOOD_KEYS[entry.mood]}`)}
-            color={colors.muted}
-            size={16}
-          />
-        ) : null}
         {tags.length > 0 ? (
-          <Text numberOfLines={1} className="flex-1 text-xs text-muted">
+          <Text numberOfLines={1} className="mt-1 font-body text-xs text-muted">
             {tags.map((tag) => `#${tag.name}`).join('  ')}
           </Text>
         ) : null}

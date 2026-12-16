@@ -8,6 +8,7 @@ import { AuthLayout } from '@/components/auth-layout';
 import { FormError, PrimaryButton, TextButton, TextField } from '@/components/form';
 import { authErrorKey, authRedirectUrl, type AuthErrorKey } from '@/services/auth';
 import { signUpSchema, type SignInValues, type ValidationKey } from '@/services/auth-forms';
+import { startEmailCooldown } from '@/services/resend-email';
 import { supabase } from '@/services/supabase';
 
 export default function SignUpScreen() {
@@ -35,6 +36,7 @@ export default function SignUpScreen() {
     }
     // With email confirmation on, Supabase answers the same way whether or not
     // the address already has an account, so nobody can probe for accounts.
+    startEmailCooldown('signUp', email);
     router.replace({ pathname: '/check-email', params: { email, kind: 'signUp' } });
   });
 

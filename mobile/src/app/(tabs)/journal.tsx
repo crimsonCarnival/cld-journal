@@ -123,8 +123,8 @@ export default function JournalScreen() {
           accessibilityRole="switch"
           accessibilityState={{ checked: filters.favoritesOnly }}
           onPress={() => setFilters((f) => ({ ...f, favoritesOnly: !f.favoritesOnly }))}
-          className={`min-h-10 flex-row items-center gap-2 rounded-full border px-4 ${
-            filters.favoritesOnly ? 'border-accent bg-accent' : 'border-border bg-surface'
+          className={`min-h-12 flex-row items-center gap-2 rounded-full border px-4 ${
+            filters.favoritesOnly ? 'border-accent bg-accent' : 'border-border-strong'
           }`}
         >
           <Star
@@ -133,7 +133,7 @@ export default function JournalScreen() {
             size={16}
           />
           <Text
-            className={`text-sm font-medium ${filters.favoritesOnly ? 'text-on-accent' : 'text-text'}`}
+            className={`font-label text-sm ${filters.favoritesOnly ? 'text-on-accent' : 'text-text'}`}
           >
             {t('journal.favoritesOnly')}
           </Text>
@@ -142,13 +142,13 @@ export default function JournalScreen() {
           accessibilityRole="button"
           accessibilityState={{ expanded: showFilters }}
           onPress={() => setShowFilters((shown) => !shown)}
-          className={`min-h-10 flex-row items-center gap-2 rounded-full border px-4 ${
-            filterCount > 0 ? 'border-accent bg-accent' : 'border-border bg-surface'
+          className={`min-h-12 flex-row items-center gap-2 rounded-full border px-4 ${
+            filterCount > 0 ? 'border-accent bg-accent' : 'border-border-strong'
           }`}
         >
           <SlidersHorizontal color={filterCount > 0 ? colors.onAccent : colors.text} size={16} />
           <Text
-            className={`text-sm font-medium ${filterCount > 0 ? 'text-on-accent' : 'text-text'}`}
+            className={`font-label text-sm ${filterCount > 0 ? 'text-on-accent' : 'text-text'}`}
           >
             {filterCount > 0
               ? t('journal.filtersActive', { count: filterCount })
@@ -159,10 +159,10 @@ export default function JournalScreen() {
           accessibilityRole="button"
           accessibilityLabel={t(order === 'desc' ? 'journal.sortNewest' : 'journal.sortOldest')}
           onPress={() => setOrder((o) => (o === 'desc' ? 'asc' : 'desc'))}
-          className="min-h-10 flex-row items-center gap-2 rounded-full border border-border bg-surface px-4"
+          className="min-h-12 flex-row items-center gap-2 rounded-full border border-border-strong px-4"
         >
           <ArrowDownUp color={colors.text} size={16} />
-          <Text className="text-sm font-medium text-text">
+          <Text className="font-label text-sm text-text">
             {t(order === 'desc' ? 'journal.sortNewest' : 'journal.sortOldest')}
           </Text>
         </Pressable>
@@ -198,7 +198,7 @@ export default function JournalScreen() {
         <SectionList
           sections={sections}
           keyExtractor={(entry) => entry.id}
-          stickySectionHeadersEnabled
+          stickySectionHeadersEnabled={false}
           onEndReached={() => void loadMore()}
           onEndReachedThreshold={0.5}
           refreshControl={
@@ -210,7 +210,7 @@ export default function JournalScreen() {
             />
           }
           renderSectionHeader={({ section }) => (
-            <View className="bg-background pb-1 pt-5">
+            <View className="pb-1 pt-6">
               <DateMark date={section.date} language={i18n.language} />
             </View>
           )}

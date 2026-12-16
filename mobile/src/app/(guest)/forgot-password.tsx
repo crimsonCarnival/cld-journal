@@ -9,6 +9,7 @@ import { AuthLayout } from '@/components/auth-layout';
 import { FormError, PrimaryButton, TextButton, TextField } from '@/components/form';
 import { authErrorKey, authRedirectUrl, type AuthErrorKey } from '@/services/auth';
 import { emailSchema, type EmailValues, type ValidationKey } from '@/services/auth-forms';
+import { startEmailCooldown } from '@/services/resend-email';
 import { supabase } from '@/services/supabase';
 
 export default function ForgotPasswordScreen() {
@@ -29,12 +30,13 @@ export default function ForgotPasswordScreen() {
       setFormError(authErrorKey(error));
       return;
     }
+    startEmailCooldown('reset', email);
     router.replace({ pathname: '/check-email', params: { email, kind: 'reset' } });
   });
 
   return (
     <AuthLayout title={t('auth.forgot.title')}>
-      <Text className="mb-4 text-base text-muted">{t('auth.forgot.body')}</Text>
+      <Text className="font-body mb-4 text-base text-muted">{t('auth.forgot.body')}</Text>
       <FormError message={formError ? t(formError) : null} />
       <Controller
         control={control}
