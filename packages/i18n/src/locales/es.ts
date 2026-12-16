@@ -100,6 +100,11 @@ export const es: Resource = {
   calendar: {
     entryCount_one: '{{count}} entrada',
     entryCount_other: '{{count}} entradas',
+    today: 'Hoy',
+    previousMonth: 'Mes anterior',
+    nextMonth: 'Mes siguiente',
+    newEntryForDay: 'Nueva entrada para este día',
+    emptyDay: 'No hay entradas este día.',
   },
   search: {
     placeholder: 'Buscar en tu diario',
