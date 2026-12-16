@@ -44,7 +44,10 @@ read or change another user's data, enforced in the database.
   packages. Journal text, credentials and file contents must never reach logs.
 - **Auth.** Email confirmation is required, passwords are at least 8
   characters, a recent login is required for password change, and refresh
-  tokens rotate.
+  tokens rotate. Signup and recovery resends use the app callback. The app
+  blocks duplicate resend taps and waits 60 seconds per email address and
+  flow after a successful request or a rate-limited resend. The timer lives
+  in memory. Supabase enforces the server-side limits.
 
 ## Verified by
 
@@ -52,19 +55,50 @@ read or change another user's data, enforced in the database.
 anon: cross-account reads, updates and deletes, forged link rows, ownership
 handover, storage folder isolation, and server-controlled columns.
 
+## Privacy features (M7)
+
+- **App lock** (`services/app-lock.tsx`). Optional and per device (kept in
+  SecureStore, not in the synced `user_preferences.app_lock_enabled` column,
+  which stays unused), because whether it can work depends on each device's
+  own screen lock. It asks for biometrics with the device PIN as fallback on
+  cold start and after 30 seconds in the background, and covers the screen
+  while the app is not in the foreground, so the iOS app switcher shows no
+  content. Turning it on or off requires unlocking once. It is a UI gate
+  only: the SQLite file and attachment copies are not encrypted, and anyone
+  with file-system access to the device (root, backup extraction) can read
+  them. Limitations: Android may capture the recents thumbnail before the
+  cover renders (FLAG_SECURE would prevent this but also blocks all
+  screenshots); Face ID needs `NSFaceIDUsageDescription`, which Expo Go
+  provides but a custom build must set. The device-auth adapter calls the
+  `ExpoLocalAuthentication` native module directly because the JS package
+  would not install (see HANDOFF); swap it for the package once it does.
+- **Encrypted SQLite: evaluated, not adopted yet.** SQLCipher through the
+  expo-sqlite `useSQLCipher` config plugin works only in a development or
+  production build, not in Expo Go, which is how this app is tested today. It
+  needs a random key per account kept in SecureStore (Keychain/Keystore) and
+  a migration that re-encrypts existing databases. Do it together with the
+  first EAS build.
+- **Export** (`app/export.tsx`). Writes `journal.json` (format
+  `journal-export`, version 1: ids, titles, rich text, dates, moods,
+  emotions, tags, attachment metadata), `journal.md` and copies of
+  attachments stored on this device into a folder the user picks. The screen
+  warns that the files are not encrypted. Import is not implemented, so the
+  app never calls an export a backup.
+- **Account deletion** (`services/account-deletion.ts`, migration
+  `20261216140629_delete_account`). The user re-enters their password; the
+  app deletes every object in the user's storage folder through the Storage
+  API (SQL cannot delete `storage.objects`), then calls
+  `public.delete_account()`. That SECURITY DEFINER function acts only on
+  `auth.uid()`, refuses while any stored file remains, deletes the auth
+  user (cascading to every table and to sessions and refresh tokens) and the
+  user's tombstones. This replaces the planned Edge Function: no service-role
+  key is needed anywhere. Access tokens already issued stay valid until they
+  expire (at most an hour) but the rows they could reach are gone; other
+  devices cannot refresh and keep their local cache until signed out (see
+  "Leftover local caches").
+
 ## Known gaps / later milestones
 
-- **Account deletion (M7)** needs an Edge Function using the service role. It
-  must delete storage objects explicitly, because they don't cascade from
-  `auth.users`, and revoke sessions first: deleting a user does not
-  invalidate access tokens that are already issued. It must also delete the
-  user's `sync_tombstones` rows, which have no foreign key to `auth.users`.
-- **Leftover local caches.** A session that expires without an explicit
-  sign-out leaves that account's SQLite file on the device (protected by the
-  OS app sandbox). SQLCipher in M7 closes this.
-- **App lock and encrypted SQLite (M7).** SQLCipher via the expo-sqlite
-  `useSQLCipher` plugin requires a development build (not Expo Go). App lock
-  is a UI gate, not encryption.
 - **Private registration (production).** Set `enable_signup = false` under
   `auth` on the hosted project after creating your account. Create further
   accounts from the dashboard (Authentication → Users → Add user).
