@@ -2,6 +2,7 @@
 
 import {
   createSyncer,
+  nextAttemptAt,
   readPreferences,
   useSyncStatus,
   writePreferences,
@@ -20,6 +21,7 @@ import { deleteUserDb, openUserDb } from '@/storage/user-db';
 import { usePreferences } from '@/stores/preferences';
 import { getSupabase } from '@/supabase/browser-client';
 
+import { withRetry } from './retry-sync';
 import { webSyncApi } from './supabase-apis';
 import { bindSyncTriggers } from './sync-triggers';
 
@@ -115,14 +117,19 @@ export function DataProvider({ children }: { children: ReactNode }) {
         setBlocked({ userId, reason: 'other-tab' });
       });
 
-      const syncNow = createSyncer({
-        db: opened,
-        api: webSyncApi(),
-        afterSync: async () => {
-          usePreferences.getState().hydrate(await readPreferences(opened, userId));
-        },
-        isOffline: () => Promise.resolve(!navigator.onLine),
-      });
+      const retrying = withRetry(
+        createSyncer({
+          db: opened,
+          api: webSyncApi(),
+          afterSync: async () => {
+            usePreferences.getState().hydrate(await readPreferences(opened, userId));
+          },
+          isOffline: () => Promise.resolve(!navigator.onLine),
+        }),
+        { nextAttemptAt: () => nextAttemptAt(opened), isOnline: () => navigator.onLine },
+      );
+      cleanups.push(retrying.stop);
+      const syncNow = retrying.syncNow;
       const syncSoon = () => {
         clearTimeout(debounce);
         debounce = setTimeout(() => void syncNow(), 2_000);
