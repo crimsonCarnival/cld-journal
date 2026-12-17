@@ -188,6 +188,12 @@ export const en = {
       light: 'Light',
       dark: 'Dark',
     },
+    textSize: {
+      label: 'Text size',
+      small: 'Small',
+      medium: 'Medium',
+      large: 'Large',
+    },
     languageOption: {
       system: 'System',
       en: 'English',

@@ -189,6 +189,12 @@ export const es: Resource = {
       light: 'Claro',
       dark: 'Oscuro',
     },
+    textSize: {
+      label: 'Tamaño del texto',
+      small: 'Pequeño',
+      medium: 'Mediano',
+      large: 'Grande',
+    },
     languageOption: {
       system: 'Sistema',
       en: 'English',

@@ -7,10 +7,11 @@ import { EmptyState, Screen } from '@/components/screen';
 import { EntryScreen } from '@/screens/entry-screen';
 import { HomeScreen } from '@/screens/home-screen';
 import { JournalScreen } from '@/screens/journal-screen';
+import { SettingsScreen } from '@/screens/settings-screen';
 
 import { parseRoute } from './routes';
 
-/** Picks the screen for the current path. Settings arrives in Task 12. */
+/** Picks the screen for the current path. */
 export function AppScreens() {
   const { t } = useTranslation();
   const route = parseRoute(usePathname());
@@ -20,7 +21,7 @@ export function AppScreens() {
     case 'journal':
       return <JournalScreen />;
     case 'settings':
-      return <Screen title={t('tabs.settings')} />;
+      return <SettingsScreen />;
     case 'entry':
       // Wide windows keep the list beside the editor; narrow ones give the
       // editor the whole screen.
