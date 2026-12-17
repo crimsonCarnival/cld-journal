@@ -4,18 +4,20 @@ import { usePathname } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 
 import { EmptyState, Screen } from '@/components/screen';
+import { HomeScreen } from '@/screens/home-screen';
+import { JournalScreen } from '@/screens/journal-screen';
 
 import { parseRoute } from './routes';
 
-/** Picks the screen for the current path. Screens arrive in Tasks 10–12. */
+/** Picks the screen for the current path. Settings and the editor arrive in Tasks 11–12. */
 export function AppScreens() {
   const { t } = useTranslation();
   const route = parseRoute(usePathname());
   switch (route.screen) {
     case 'home':
-      return <Screen title={t('tabs.home')} />;
+      return <HomeScreen />;
     case 'journal':
-      return <Screen title={t('tabs.journal')} />;
+      return <JournalScreen />;
     case 'settings':
       return <Screen title={t('tabs.settings')} />;
     case 'entry':
