@@ -4,6 +4,7 @@ import {
   createSyncer,
   nextAttemptAt,
   readPreferences,
+  withRetry,
   useSyncStatus,
   writePreferences,
   type SqlDb,
@@ -23,7 +24,6 @@ import { usePreferences } from '@/stores/preferences';
 import { getSupabase } from '@/supabase/browser-client';
 
 import { afterPendingSaves } from './pending-saves';
-import { withRetry } from './retry-sync';
 import { webSyncApi } from './supabase-apis';
 import { bindSyncTriggers } from './sync-triggers';
 
