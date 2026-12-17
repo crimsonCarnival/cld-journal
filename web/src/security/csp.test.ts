@@ -43,6 +43,12 @@ describe('buildCsp', () => {
     expect(directives(dev).get('script-src')).toContain("'unsafe-eval'");
   });
 
+  it('allows inline styles only in development, for the Next dev tools', () => {
+    const dev = buildCsp('abc', 'https://x.supabase.co', { dev: true });
+    // A nonce makes browsers ignore 'unsafe-inline', so dev drops it here.
+    expect(directives(dev).get('style-src')).toBe("'self' 'unsafe-inline'");
+  });
+
   it('uses ws: for a local http Supabase URL', () => {
     const local = buildCsp('abc', 'http://127.0.0.1:55321', { dev: false });
     expect(directives(local).get('connect-src')).toBe(

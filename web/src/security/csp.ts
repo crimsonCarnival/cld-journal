@@ -25,7 +25,9 @@ export function buildCsp(nonce: string, supabaseUrl: string, { dev }: { dev: boo
         ...(dev ? ["'unsafe-eval'"] : []),
       ],
     ],
-    ['style-src', ["'self'", `'nonce-${nonce}'`]],
+    // The Next dev tools inject inline styles; a nonce would make browsers
+    // ignore 'unsafe-inline', so development swaps one for the other.
+    ['style-src', ["'self'", dev ? "'unsafe-inline'" : `'nonce-${nonce}'`]],
     ['connect-src', ["'self'", api.origin, socket]],
     ['img-src', ["'self'", 'blob:', 'data:', api.origin]],
     ['font-src', ["'self'", ...fontOrigins]],

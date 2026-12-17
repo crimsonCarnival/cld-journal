@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
 
+import { AuthProvider } from '@/auth/auth-provider';
 import { I18nProvider } from '@/i18n/i18n-provider';
 import { requestLanguage } from '@/i18n/request-language';
 import { tokensCss } from '@/theme/tokens-css';
@@ -23,8 +24,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <head>
         <style nonce={nonce} dangerouslySetInnerHTML={{ __html: tokensCss() }} />
       </head>
-      <body className="bg-background text-text font-body antialiased">
-        <I18nProvider language={language}>{children}</I18nProvider>
+      <body className="font-body bg-background text-text antialiased">
+        <I18nProvider language={language}>
+          <AuthProvider>{children}</AuthProvider>
+        </I18nProvider>
       </body>
     </html>
   );
