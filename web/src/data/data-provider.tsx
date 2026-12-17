@@ -18,7 +18,7 @@ import { StatusScreen } from '@/components/status-screen';
 import { UnsupportedBrowser } from '@/components/unsupported-browser';
 import { hasOpfs } from '@/storage/opfs-support';
 import { acquireTabLock } from '@/storage/tab-lock';
-import { deleteUserDb, openUserDb, releaseDbWorker } from '@/storage/user-db';
+import { deleteUserDb, openUserDb, releaseDbWorker, reopenUserDb } from '@/storage/user-db';
 import { usePreferences } from '@/stores/preferences';
 import { getSupabase } from '@/supabase/browser-client';
 
@@ -207,12 +207,20 @@ export function useData(): Data | null {
  * Explicit sign-out: deletes this account's local copy, then ends the
  * session. In that order because ending the session reloads every tab into
  * /sign-in, which would cut a delete still in flight short and leave the
- * journal on disk. If the delete fails, the user stays signed in.
+ * journal on disk. If either step fails, the user stays signed in and the
+ * database is reopened.
  */
 export async function signOutAndWipe({ db, userId }: Data): Promise<void> {
   await db.close().catch(() => undefined);
-  await deleteUserDb(userId);
-  // scope 'local': sign out this browser only, not the user's other devices.
-  const { error } = await getSupabase().auth.signOut({ scope: 'local' });
-  if (error) throw error;
+  try {
+    await deleteUserDb(userId);
+    // scope 'local': sign out this browser only, not the user's other devices.
+    const { error } = await getSupabase().auth.signOut({ scope: 'local' });
+    if (error) throw error;
+  } catch (error) {
+    // Still signed in: give the page its database back, or every save and
+    // sync after this would fail on a closed handle.
+    await reopenUserDb(userId, db).catch(() => undefined);
+    throw error;
+  }
 }

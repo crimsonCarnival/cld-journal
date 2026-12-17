@@ -175,6 +175,7 @@ export const es: Resource = {
       offline: 'Sin conexión. Los cambios se guardan en este dispositivo.',
       error: 'La sincronización falló. Se reintentará automáticamente.',
     },
+    signOutFailed: 'No se pudo cerrar la sesión. Tu diario sigue aquí; inténtalo de nuevo.',
     signOutConfirm: {
       title: '¿Cerrar sesión?',
       body_one:

@@ -174,6 +174,7 @@ export const en = {
       offline: 'Offline. Changes are saved on this device.',
       error: 'Sync failed. It will try again automatically.',
     },
+    signOutFailed: 'Could not sign out. Your journal is still here; try again.',
     signOutConfirm: {
       title: 'Sign out?',
       body_one:

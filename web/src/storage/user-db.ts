@@ -47,6 +47,17 @@ export async function openUserDb(userId: string): Promise<SqlDb> {
 }
 
 /**
+ * Reopens a database closed by a sign-out whose delete failed, under the
+ * same SqlDb, so the page keeps working (and recreates the schema if the
+ * file did go).
+ */
+export async function reopenUserDb(userId: string, db: SqlDb): Promise<void> {
+  await send({ op: 'open', filename: databaseName(userId) });
+  await migrate(db);
+  await syncEmotionTerms(db);
+}
+
+/**
  * Ends the database worker. The OPFS pool holds every file of the pool
  * until its worker goes, so this is what lets another tab open the journal.
  * Close the database first.

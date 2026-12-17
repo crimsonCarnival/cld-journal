@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   deleteUserDb: vi.fn(() => Promise.resolve()),
   signOut: vi.fn(() => Promise.resolve({ error: null })),
   loseLock: () => undefined as void,
+  reopenUserDb: vi.fn(() => Promise.resolve()),
   releaseDbWorker: vi.fn(() => undefined),
 }));
 
@@ -51,6 +52,7 @@ vi.mock('@/storage/user-db', () => ({
     } satisfies SqlDb;
   },
   deleteUserDb: mocks.deleteUserDb,
+  reopenUserDb: mocks.reopenUserDb,
   releaseDbWorker: mocks.releaseDbWorker,
 }));
 
@@ -78,6 +80,7 @@ beforeEach(() => {
   mocks.closed = [];
   mocks.deleteUserDb.mockClear();
   mocks.signOut.mockClear();
+  mocks.reopenUserDb.mockClear();
   mocks.releaseDbWorker.mockClear();
   Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
 });
@@ -144,6 +147,17 @@ describe('DataProvider', () => {
     mocks.deleteUserDb.mockRejectedValueOnce(new Error('SQLite error: unknown'));
     await expect(signOutAndWipe(latest()!)).rejects.toThrow();
     expect(mocks.signOut).not.toHaveBeenCalled();
+  });
+
+  it('signOutAndWipe reopens the database when the delete fails', async () => {
+    // Otherwise the page keeps a closed database: every save and sync fails.
+    session(A);
+    render(tree());
+    await waitFor(() => expect(latest()?.userId).toBe(A));
+    const data = latest()!;
+    mocks.deleteUserDb.mockRejectedValueOnce(new Error('SQLite error: unknown'));
+    await expect(signOutAndWipe(data)).rejects.toThrow();
+    expect(mocks.reopenUserDb).toHaveBeenCalledWith(A, data.db);
   });
 
   it('on takeover, lets pending saves finish, then closes and frees the files', async () => {

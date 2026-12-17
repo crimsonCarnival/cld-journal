@@ -21,6 +21,7 @@ function AccountSection() {
   const { status, lastSyncedAt, unsynced } = useSyncStatus();
   const [question, setQuestion] = useState<string | null>(null);
   const answer = useRef<(yes: boolean) => void>(() => undefined);
+  const [signOutFailed, setSignOutFailed] = useState(false);
 
   const ask = (message: string) =>
     new Promise<boolean>((resolve) => {
@@ -33,14 +34,20 @@ function AccountSection() {
 
   const signOut = async () => {
     if (!data) return;
-    const done = await confirmSignOut({
-      unsynced: () => unsyncedCount(data.db),
-      confirm: ask,
-      t,
-      signOut: () => signOutAndWipe(data),
-    });
-    // A full load: the server then sees the session is gone.
-    if (done) window.location.replace('/sign-in');
+    setSignOutFailed(false);
+    try {
+      const done = await confirmSignOut({
+        unsynced: () => unsyncedCount(data.db),
+        confirm: ask,
+        t,
+        signOut: () => signOutAndWipe(data),
+      });
+      // A full load: the server then sees the session is gone.
+      if (done) window.location.replace('/sign-in');
+    } catch {
+      // Still signed in, database reopened (signOutAndWipe). Never log it.
+      setSignOutFailed(true);
+    }
   };
 
   const lastSynced = lastSyncedAt
@@ -84,6 +91,11 @@ function AccountSection() {
         <LogOut size={22} aria-hidden />
         {t('auth.signOut')}
       </button>
+      {signOutFailed && (
+        <p role="alert" className="mt-2 font-body text-sm text-danger">
+          {t('settings.signOutFailed')}
+        </p>
+      )}
       <ConfirmDialog
         open={question !== null}
         title={t('settings.signOutConfirm.title')}
