@@ -18,6 +18,7 @@
     "@journal/data": "workspace:*",
     "@journal/design-tokens": "workspace:*",
     "@journal/i18n": "workspace:*",
+    "@sqlite.org/sqlite-wasm": "3.55.0-build1",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "i18next": "^27.2.11",
