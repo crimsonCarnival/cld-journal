@@ -5,3 +5,11 @@ packages:
 # Supabase CLI downloads its binary in a postinstall script.
 onlyBuiltDependencies:
   - supabase
+
+# react-native-css-interop's Babel preset loads @babel/plugin-transform-react-jsx
+# without declaring it, so it only resolves when pnpm happens to hoist it. EAS
+# builds failed with "Cannot find module '@babel/plugin-transform-react-jsx'".
+packageExtensions:
+  react-native-css-interop:
+    dependencies:
+      '@babel/plugin-transform-react-jsx': ^7.28.6
