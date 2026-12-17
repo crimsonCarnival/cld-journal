@@ -20,7 +20,18 @@ export function createDbHost(
 
   // The SAH pool keeps no directories; every name is an absolute path.
   const path = (filename: string) => `/${filename}`;
-  const getPool = () => (pool ??= sqlite3.installOpfsSAHPoolVfs({ name: 'journal' }));
+  // forceReinitIfPreviouslyFailed exists at runtime (3.55) but is missing
+  // from the bundled types, hence a plain object instead of a literal.
+  const poolOptions = {
+    name: 'journal',
+    // The default deletes the whole pool directory (every account's
+    // journal, unsynced changes included) when an install fails, which
+    // happens while another tab's worker still holds the files.
+    preserveOnInitFailure: true,
+    // The library caches a failed install; retry it once the files are free.
+    forceReinitIfPreviouslyFailed: true,
+  };
+  const getPool = () => (pool ??= sqlite3.installOpfsSAHPoolVfs(poolOptions));
   const current = () => {
     if (!db) throw new HostError('not-open');
     return db;
