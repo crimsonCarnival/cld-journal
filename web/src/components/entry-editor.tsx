@@ -26,6 +26,7 @@ import { useTranslation } from 'react-i18next';
 import { AppLink } from '@/app-shell/app-link';
 import { navigate } from '@/app-shell/navigate';
 import { paths } from '@/app-shell/routes';
+import { trackSave } from '@/data/pending-saves';
 import { SelectionBubble } from '@/editor/bubble-menu';
 import { EditorToolbar } from '@/editor/editor-toolbar';
 import { journalExtensions } from '@/editor/extensions';
@@ -41,14 +42,6 @@ type Patch = { title?: string; content?: true };
 
 // editorFontSizes (design tokens) as classes: 16, 18 and 21 px.
 const FONT_SIZE = { small: 'text-[16px]', medium: 'text-[18px]', large: 'text-[21px]' } as const;
-
-/**
- * The last save started by an editor that closed. Opening an entry waits for
- * it, so reopening the entry just left never shows (and then re-saves) the
- * version from before that save.
- */
-let lastFlush: Promise<unknown> = Promise.resolve();
-export const afterPendingSaves = () => lastFlush;
 
 type Props = {
   db: SqlDb;
@@ -138,7 +131,7 @@ export function EntryEditor({ db, syncSoon, entryId, initial }: Props) {
     return () => {
       document.removeEventListener('visibilitychange', onHidden);
       // Leaving the screen: save what is left, then stop.
-      lastFlush = autosave.flush().finally(() => autosave.dispose());
+      trackSave(autosave.flush().finally(() => autosave.dispose()));
     };
   }, [db, entryId, openedAt, syncSoon]);
 

@@ -9,6 +9,7 @@ import {
   type SqlDb,
 } from '@journal/data';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '@/auth/auth-provider';
@@ -17,10 +18,11 @@ import { StatusScreen } from '@/components/status-screen';
 import { UnsupportedBrowser } from '@/components/unsupported-browser';
 import { hasOpfs } from '@/storage/opfs-support';
 import { acquireTabLock } from '@/storage/tab-lock';
-import { deleteUserDb, openUserDb } from '@/storage/user-db';
+import { deleteUserDb, openUserDb, releaseDbWorker } from '@/storage/user-db';
 import { usePreferences } from '@/stores/preferences';
 import { getSupabase } from '@/supabase/browser-client';
 
+import { afterPendingSaves } from './pending-saves';
 import { withRetry } from './retry-sync';
 import { webSyncApi } from './supabase-apis';
 import { bindSyncTriggers } from './sync-triggers';
@@ -40,8 +42,9 @@ const DataContext = createContext<Data | null>(null);
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * Opens the database, retrying when this tab has just taken it over: the
- * previous tab releases its OPFS handles asynchronously.
+ * Opens the database, retrying while another worker still holds the pool's
+ * files: the tab this one took over from (it lets go once its last save is
+ * written), or this tab's own worker from before a quick reload.
  */
 async function openWithRetry(userId: string, attempts: number): Promise<SqlDb> {
   for (let attempt = 1; ; attempt++) {
@@ -91,12 +94,19 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
       let opened: SqlDb;
       try {
-        opened = await openWithRetry(userId, steal ? 10 : 1);
+        opened = await openWithRetry(userId, steal ? 20 : 5);
       } catch (error) {
         lock.release();
         if (!cancelled) {
+          // OPFS exists (checked above), so a pool that will not install
+          // after a takeover is still held by the other tab: offer it again.
           const code = (error as { code?: string }).code;
-          setBlocked({ userId, reason: code === 'opfs-unavailable' ? 'unsupported' : 'failed' });
+          const reason = steal
+            ? 'other-tab'
+            : code === 'opfs-unavailable'
+              ? 'unsupported'
+              : 'failed';
+          setBlocked({ userId, reason });
         }
         return;
       }
@@ -108,13 +118,20 @@ export function DataProvider({ children }: { children: ReactNode }) {
       setBlocked(null);
 
       // Another tab pressed "Use this tab": stop writing and step aside.
-      void lock.lost.then(() => {
+      void lock.lost.then(async () => {
         if (cancelled) return;
         cancelled = true;
         cleanups.forEach((fn) => fn());
-        void opened.close().catch(() => undefined);
-        setData(null);
-        setBlocked({ userId, reason: 'other-tab' });
+        // Unmount the screens now, so an open editor queues its last save
+        // before the close below instead of after it.
+        flushSync(() => {
+          setData(null);
+          setBlocked({ userId, reason: 'other-tab' });
+        });
+        await afterPendingSaves();
+        await opened.close().catch(() => undefined);
+        // The pool frees its files only when the worker ends.
+        releaseDbWorker();
       });
 
       const retrying = withRetry(

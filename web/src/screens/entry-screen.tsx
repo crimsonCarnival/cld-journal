@@ -4,7 +4,8 @@ import { getEntry, type Entry } from '@journal/data';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { afterPendingSaves, EntryEditor } from '@/components/entry-editor';
+import { EntryEditor } from '@/components/entry-editor';
+import { afterPendingSaves } from '@/data/pending-saves';
 import { EmptyState, Screen } from '@/components/screen';
 import { useData } from '@/data/data-provider';
 

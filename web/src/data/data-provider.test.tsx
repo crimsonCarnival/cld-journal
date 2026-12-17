@@ -13,6 +13,8 @@ const mocks = vi.hoisted(() => ({
   closed: [] as string[],
   deleteUserDb: vi.fn(() => Promise.resolve()),
   signOut: vi.fn(() => Promise.resolve({ error: null })),
+  loseLock: () => undefined as void,
+  releaseDbWorker: vi.fn(() => undefined),
 }));
 
 vi.mock('@/auth/auth-provider', () => ({
@@ -20,7 +22,13 @@ vi.mock('@/auth/auth-provider', () => ({
 }));
 vi.mock('@/storage/opfs-support', () => ({ hasOpfs: () => true }));
 vi.mock('@/storage/tab-lock', () => ({
-  acquireTabLock: () => Promise.resolve({ release: () => undefined, lost: new Promise(() => {}) }),
+  acquireTabLock: () =>
+    Promise.resolve({
+      release: () => undefined,
+      lost: new Promise<void>((resolve) => {
+        mocks.loseLock = resolve;
+      }),
+    }),
 }));
 vi.mock('@/supabase/browser-client', () => ({
   getSupabase: () => ({
@@ -43,9 +51,11 @@ vi.mock('@/storage/user-db', () => ({
     } satisfies SqlDb;
   },
   deleteUserDb: mocks.deleteUserDb,
+  releaseDbWorker: mocks.releaseDbWorker,
 }));
 
 const { DataProvider, signOutAndWipe, useData } = await import('./data-provider');
+const { trackSave } = await import('./pending-saves');
 
 let seen: ReturnType<typeof useData>[] = [];
 function Probe() {
@@ -68,6 +78,7 @@ beforeEach(() => {
   mocks.closed = [];
   mocks.deleteUserDb.mockClear();
   mocks.signOut.mockClear();
+  mocks.releaseDbWorker.mockClear();
   Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
 });
 afterEach(cleanup);
@@ -133,5 +144,25 @@ describe('DataProvider', () => {
     mocks.deleteUserDb.mockRejectedValueOnce(new Error('SQLite error: unknown'));
     await expect(signOutAndWipe(latest()!)).rejects.toThrow();
     expect(mocks.signOut).not.toHaveBeenCalled();
+  });
+
+  it('on takeover, lets pending saves finish, then closes and frees the files', async () => {
+    session(A);
+    const view = render(tree());
+    await waitFor(() => expect(latest()?.userId).toBe(A));
+    let finishSave = () => undefined as void;
+    trackSave(new Promise<void>((resolve) => (finishSave = resolve)));
+
+    act(() => mocks.loseLock());
+    // The screens give way to "open in another tab" at once...
+    await waitFor(() => expect(view.queryByRole('button')).not.toBeNull());
+    // ...but the database stays open until the save has been written.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(mocks.closed).toEqual([]);
+    expect(mocks.releaseDbWorker).not.toHaveBeenCalled();
+
+    finishSave();
+    await waitFor(() => expect(mocks.releaseDbWorker).toHaveBeenCalled());
+    expect(mocks.closed).toEqual([A]);
   });
 });

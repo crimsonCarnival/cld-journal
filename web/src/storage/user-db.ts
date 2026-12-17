@@ -46,6 +46,18 @@ export async function openUserDb(userId: string): Promise<SqlDb> {
   return db;
 }
 
+/**
+ * Ends the database worker. The OPFS pool holds every file of the pool
+ * until its worker goes, so this is what lets another tab open the journal.
+ * Close the database first.
+ */
+export function releaseDbWorker(): void {
+  worker?.terminate();
+  worker = null;
+  for (const pending of waiting.values()) pending.reject(new DbError('released'));
+  waiting.clear();
+}
+
 /** Deletes the account's local cache (explicit sign-out). Close it first. */
 export async function deleteUserDb(userId: string): Promise<void> {
   await send({ op: 'delete', filename: databaseName(userId) });
