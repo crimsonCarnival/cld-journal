@@ -179,11 +179,16 @@ export function useData(): Data | null {
   return useContext(DataContext);
 }
 
-/** Explicit sign-out: ends the session, then deletes this account's local cache. */
+/**
+ * Explicit sign-out: deletes this account's local copy, then ends the
+ * session. In that order because ending the session reloads every tab into
+ * /sign-in, which would cut a delete still in flight short and leave the
+ * journal on disk. If the delete fails, the user stays signed in.
+ */
 export async function signOutAndWipe({ db, userId }: Data): Promise<void> {
+  await db.close().catch(() => undefined);
+  await deleteUserDb(userId);
   // scope 'local': sign out this browser only, not the user's other devices.
   const { error } = await getSupabase().auth.signOut({ scope: 'local' });
   if (error) throw error;
-  await db.close().catch(() => undefined);
-  await deleteUserDb(userId);
 }

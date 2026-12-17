@@ -113,4 +113,25 @@ describe('DataProvider', () => {
     expect(mocks.signOut).toHaveBeenCalledWith({ scope: 'local' });
     expect(mocks.deleteUserDb).toHaveBeenCalledWith(A);
   });
+
+  it('signOutAndWipe deletes the database before ending the session', async () => {
+    // Ending the session reloads every tab into /sign-in, which would cut a
+    // delete still in flight short and leave the journal on disk.
+    session(A);
+    render(tree());
+    await waitFor(() => expect(latest()?.userId).toBe(A));
+    await act(() => signOutAndWipe(latest()!));
+    expect(mocks.deleteUserDb.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.signOut.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it('signOutAndWipe keeps the session when the delete fails', async () => {
+    session(A);
+    render(tree());
+    await waitFor(() => expect(latest()?.userId).toBe(A));
+    mocks.deleteUserDb.mockRejectedValueOnce(new Error('SQLite error: unknown'));
+    await expect(signOutAndWipe(latest()!)).rejects.toThrow();
+    expect(mocks.signOut).not.toHaveBeenCalled();
+  });
 });
