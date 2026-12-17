@@ -1,23 +1,23 @@
 # Web client roadmap
 
-Not started. `web/` is reserved for a Next.js App Router client.
+Design: [ADR 0003](adr/0003-web-client.md) and the
+[web client spec](superpowers/specs/2026-12-16-web-client-design.md).
 
-## Reuse without backend changes
+| Phase | Scope                                                                                                                                                          | Status                 |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| W0    | `packages/data`: storage and sync moved out of `mobile/` (move-only)                                                                                           | Done                   |
+| W1    | Next.js app, tokens/fonts/i18n, CSP, auth + email callback, SQLite in OPFS + tab lock, sync, home, journal list, editor (create/edit/trash/favorite), settings | Done, local stack only |
+| W2    | Calendar, search, tags, filters, trash screen, mood/emotions, mood history, sync issues                                                                        | Next                   |
+| W3    | Attachments and photo viewer, export, delete account                                                                                                           |                        |
+| W4    | Deployment (Vercel), hosted redirect URLs, service worker for offline reload, Playwright in CI                                                                 |                        |
 
-- **Same Supabase project**: accounts, tables, RLS and the private
-  `attachments` bucket. Nothing in the schema is mobile-specific.
-- **`@journal/core`**: types, Zod schemas, date/timezone and tag rules, and
-  later the sync contract. Consume it with `transpilePackages`.
-- **`@journal/i18n`**: the same resources and `createI18n()` (bind with
-  react-i18next).
-- **`@journal/design-tokens`**: generate CSS variables `--color-*` from the
-  same values, so Tailwind classes match mobile (`bg-surface`, `text-muted`).
-- **Rich text**: Tiptap with the same extension set and JSON schema version
-  (ADR 0001). No format adapter.
+## Reused without backend changes
 
-## Web-specific
-
-Supabase auth via `@supabase/ssr` cookies, an offline cache in IndexedDB
-(Dexie) that follows the same outbox and cursor protocol as mobile
-(SYNCHRONIZATION.md), a desktop layout (sidebar, entry list, wide editor),
-Playwright E2E tests, and deployment on Vercel.
+- **Same Supabase project**: accounts, tables, RLS, sync RPCs and the private
+  `attachments` bucket.
+- **`@journal/core`, `@journal/data`, `@journal/i18n`,
+  `@journal/design-tokens`**, consumed as source with `transpilePackages`.
+- **The offline cache** is the same SQLite schema, outbox and cursor protocol
+  as mobile (SYNCHRONIZATION.md), running in a browser worker
+  (`@sqlite.org/sqlite-wasm`, OPFS).
+- **Rich text**: Tiptap with the same allowlist and JSON (ADR 0001, 0002).
