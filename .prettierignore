@@ -8,3 +8,7 @@ mobile/assets
 supabase/.temp
 .remember
 mobile/expo-env.d.ts
+.next
+web/next-env.d.ts
+web/playwright-report
+web/test-results

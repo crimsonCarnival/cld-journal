@@ -1,5 +1,6 @@
 packages:
   - mobile
+  - web
   - packages/*
 
 # Supabase CLI downloads its binary in a postinstall script.

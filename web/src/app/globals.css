@@ -1,0 +1,31 @@
+@import 'tailwindcss';
+
+/*
+ * Same class names as mobile (mobile/tailwind.config.js): colors are the
+ * runtime variables from src/theme/tokens-css.ts, so Tailwind's own palette
+ * is dropped. `inline` makes utilities use var(--color-*) directly, and
+ * `reference` stops Tailwind from emitting these names as (self-referencing)
+ * variables of its own.
+ */
+@theme inline reference {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-background: var(--color-background);
+  --color-surface: var(--color-surface);
+  --color-glass: var(--color-glass);
+  --color-glass-edge: var(--color-glass-edge);
+  --color-glow-blue: var(--color-glow-blue);
+  --color-glow-violet: var(--color-glow-violet);
+  --color-secondary: var(--color-secondary);
+  --color-border: var(--color-border);
+  --color-border-strong: var(--color-border-strong);
+  --color-muted: var(--color-muted);
+  --color-text: var(--color-text);
+  --color-accent: var(--color-accent);
+  --color-on-accent: var(--color-on-accent);
+  --color-danger: var(--color-danger);
+
+  --font-title: Kirsty, Georgia, serif;
+  --font-body: SourceSerif, Georgia, serif;
+  --font-label: Hapna, Georgia, serif;
+}
