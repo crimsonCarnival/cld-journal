@@ -409,6 +409,19 @@ export const en = {
       emailNotAuthorized: 'The server cannot send email to that address yet.',
     },
   },
+  web: {
+    opening: 'Opening your journal…',
+    otherTab: {
+      title: 'Open in another tab',
+      body: 'Your journal is open in another tab of this browser. It can be open in one tab at a time, so changes never clash.',
+      useHere: 'Use this tab',
+    },
+    unsupported: {
+      title: 'This browser cannot keep your journal',
+      body: 'Your journal is stored in the browser so it works offline, and this browser does not support that storage. Try a current version of Chrome, Edge, Firefox or Safari.',
+    },
+    openFailed: 'Your journal could not be opened in this browser. Reload the page to try again.',
+  },
   errors: {
     network: 'You appear to be offline. Your changes are saved on this device.',
     serverUnavailable: 'The server is not responding right now. Please try again in a few minutes.',

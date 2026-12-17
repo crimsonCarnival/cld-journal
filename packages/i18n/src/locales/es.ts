@@ -413,6 +413,20 @@ export const es: Resource = {
       emailNotAuthorized: 'El servidor todavía no puede enviar correos a esa dirección.',
     },
   },
+  web: {
+    opening: 'Abriendo tu diario…',
+    otherTab: {
+      title: 'Abierto en otra pestaña',
+      body: 'Tu diario está abierto en otra pestaña de este navegador. Solo puede estar abierto en una pestaña a la vez, así los cambios nunca chocan.',
+      useHere: 'Usar esta pestaña',
+    },
+    unsupported: {
+      title: 'Este navegador no puede guardar tu diario',
+      body: 'Tu diario se guarda en el navegador para que funcione sin conexión, y este navegador no admite ese almacenamiento. Prueba una versión actual de Chrome, Edge, Firefox o Safari.',
+    },
+    openFailed:
+      'No se pudo abrir tu diario en este navegador. Recarga la página para intentarlo de nuevo.',
+  },
   errors: {
     network: 'Parece que no tienes conexión. Tus cambios están guardados en este dispositivo.',
     serverUnavailable:
