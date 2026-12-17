@@ -411,6 +411,7 @@ export const en = {
   },
   web: {
     opening: 'Opening your journal…',
+    notFound: 'This page does not exist.',
     otherTab: {
       title: 'Open in another tab',
       body: 'Your journal is open in another tab of this browser. It can be open in one tab at a time, so changes never clash.',

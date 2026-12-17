@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { AuthProvider } from '@/auth/auth-provider';
 import { I18nProvider } from '@/i18n/i18n-provider';
 import { requestLanguage } from '@/i18n/request-language';
+import { ThemeProvider } from '@/theme/theme-provider';
 import { tokensCss } from '@/theme/tokens-css';
 
 import './globals.css';
@@ -26,7 +27,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       </head>
       <body className="font-body bg-background text-text antialiased">
         <I18nProvider language={language}>
-          <AuthProvider>{children}</AuthProvider>
+          <ThemeProvider>
+            <AuthProvider>{children}</AuthProvider>
+          </ThemeProvider>
         </I18nProvider>
       </body>
     </html>

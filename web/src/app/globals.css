@@ -29,3 +29,11 @@
   --font-body: SourceSerif, Georgia, serif;
   --font-label: Hapna, Georgia, serif;
 }
+
+/* Mobile's GlassBackdrop: two soft glows behind the content. */
+@utility glass-backdrop {
+  background-color: var(--color-background);
+  background-image:
+    radial-gradient(86% 61% at 8% 16%, var(--color-glow-blue), transparent),
+    radial-gradient(78% 44% at 98% 56%, var(--color-glow-violet), transparent);
+}

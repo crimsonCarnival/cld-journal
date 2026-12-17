@@ -23,9 +23,17 @@ describe('tokensCss', () => {
     expect(dark).toContain(`--color-glass-edge: ${colors.dark.glassEdge};`);
   });
 
-  it('declares every color token once per scheme', () => {
+  it('uses the dark colors at first paint when the system is dark and no light theme is set', () => {
+    const css = tokensCss();
+    const media = css.indexOf('@media (prefers-color-scheme: dark)');
+    expect(media).toBeGreaterThanOrEqual(0);
+    const dark = block(css.slice(media), ':root:not([data-theme="light"])');
+    expect(dark).toContain(`--color-background: ${colors.dark.background};`);
+  });
+
+  it('declares every color token once per block (light, dark, system dark)', () => {
     const count = tokensCss().match(/--color-/g)?.length;
-    expect(count).toBe(2 * Object.keys(colors.light).length);
+    expect(count).toBe(3 * Object.keys(colors.light).length);
   });
 
   it('loads the app fonts from their URLs', () => {

@@ -415,6 +415,7 @@ export const es: Resource = {
   },
   web: {
     opening: 'Abriendo tu diario…',
+    notFound: 'Esta página no existe.',
     otherTab: {
       title: 'Abierto en otra pestaña',
       body: 'Tu diario está abierto en otra pestaña de este navegador. Solo puede estar abierto en una pestaña a la vez, así los cambios nunca chocan.',
