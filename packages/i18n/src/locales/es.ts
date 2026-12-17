@@ -415,6 +415,13 @@ export const es: Resource = {
   },
   web: {
     opening: 'Abriendo tu diario…',
+    photoOnPhone: 'Foto: abre esta entrada en tu teléfono para verla',
+    linkPrompt: 'Dirección del enlace (https://…)',
+    trashConfirm: {
+      title: '¿Mover a la papelera?',
+      body: 'Puedes restaurarla desde la Papelera en la app de tu teléfono.',
+      confirm: 'Mover a la papelera',
+    },
     notFound: 'Esta página no existe.',
     otherTab: {
       title: 'Abierto en otra pestaña',

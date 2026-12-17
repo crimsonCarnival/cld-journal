@@ -411,6 +411,13 @@ export const en = {
   },
   web: {
     opening: 'Opening your journal…',
+    photoOnPhone: 'Photo — open this entry on your phone to see it',
+    linkPrompt: 'Link address (https://…)',
+    trashConfirm: {
+      title: 'Move to trash?',
+      body: 'You can restore it from Trash in the app on your phone.',
+      confirm: 'Move to trash',
+    },
     notFound: 'This page does not exist.',
     otherTab: {
       title: 'Open in another tab',

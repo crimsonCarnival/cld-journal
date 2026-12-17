@@ -1,0 +1,88 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "heading",
+      "attrs": { "level": 3 },
+      "content": [{ "type": "text", "text": "A heading" }]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        { "type": "text", "text": "bold", "marks": [{ "type": "bold" }] },
+        { "type": "text", "text": " " },
+        { "type": "text", "text": "italic", "marks": [{ "type": "italic" }] },
+        { "type": "text", "text": " " },
+        { "type": "text", "text": "underline", "marks": [{ "type": "underline" }] },
+        { "type": "text", "text": " " },
+        { "type": "text", "text": "strike", "marks": [{ "type": "strike" }] },
+        { "type": "text", "text": " " },
+        { "type": "text", "text": "code", "marks": [{ "type": "code" }] },
+        { "type": "text", "text": " " },
+        {
+          "type": "text",
+          "text": "link",
+          "marks": [{ "type": "link", "attrs": { "href": "https://example.com" } }]
+        },
+        { "type": "text", "text": " " },
+        {
+          "type": "text",
+          "text": "marked",
+          "marks": [{ "type": "highlight", "attrs": { "color": "#fde68a" } }]
+        },
+        { "type": "text", "text": " " },
+        {
+          "type": "text",
+          "text": "colored",
+          "marks": [{ "type": "textStyle", "attrs": { "color": "#2563eb" } }]
+        },
+        { "type": "hardBreak" },
+        { "type": "text", "text": "after a break" }
+      ]
+    },
+    {
+      "type": "bulletList",
+      "content": [
+        {
+          "type": "listItem",
+          "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "bullet" }] }]
+        }
+      ]
+    },
+    {
+      "type": "orderedList",
+      "attrs": { "start": 4 },
+      "content": [
+        {
+          "type": "listItem",
+          "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "fourth" }] }]
+        }
+      ]
+    },
+    {
+      "type": "taskList",
+      "content": [
+        {
+          "type": "taskItem",
+          "attrs": { "checked": true },
+          "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "done" }] }]
+        },
+        {
+          "type": "taskItem",
+          "attrs": { "checked": false },
+          "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "todo" }] }]
+        }
+      ]
+    },
+    {
+      "type": "blockquote",
+      "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "quoted" }] }]
+    },
+    { "type": "horizontalRule" },
+    {
+      "type": "image",
+      "attrs": { "src": "attachment:0b6f3a52-8f0e-4c1d-9a0b-2f6d1e8c7a11", "alt": "A beach" }
+    },
+    { "type": "paragraph", "content": [{ "type": "text", "text": "the end" }] }
+  ]
+}
