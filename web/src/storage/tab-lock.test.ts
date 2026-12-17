@@ -27,7 +27,7 @@ function fakeLocks(): LockManagerLike {
         held.set(name, entry);
         void Promise.resolve(callback({ name, mode: 'exclusive' } as Lock)).then((value) => {
           if (held.get(name) === entry) held.delete(name);
-          resolve(value);
+          resolve(value as never);
         });
       });
     }) as LockManagerLike['request'],
