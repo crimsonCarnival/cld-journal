@@ -314,6 +314,22 @@ export async function failDeletions(db: SqlDb, due: DueDeletion[], now: number):
   });
 }
 
+/**
+ * When the earliest backed-off file transfer (an upload dueUploads will
+ * pick up, or a stored-file deletion) may be tried again; null when none is
+ * waiting. Parked uploads wait for the user and are left out.
+ */
+export async function nextFileAttemptAt(db: SqlDb): Promise<number | null> {
+  const row = await db.first<{ at: number | null }>(
+    `SELECT min(at) AS at FROM (
+       SELECT next_attempt_at AS at FROM attachment_files
+        WHERE upload_state = 'pending' AND last_error IS NOT 'rejected' AND local_name IS NOT NULL
+       UNION ALL
+       SELECT next_attempt_at FROM storage_deletions)`,
+  );
+  return row?.at ?? null;
+}
+
 /** Local names of every attachment file still referenced, to tidy the folder. */
 export async function referencedLocalNames(db: SqlDb): Promise<Set<string>> {
   const rows = await db.all<{ local_name: string }>(

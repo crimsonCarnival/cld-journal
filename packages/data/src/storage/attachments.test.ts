@@ -8,6 +8,7 @@ import {
   failUpload,
   listAttachments,
   markUploaded,
+  nextFileAttemptAt,
   removeAttachment,
   retryUpload,
   setLocalName,
@@ -187,5 +188,40 @@ describe('filtering', () => {
     expect(await ids()).toEqual([ENTRY]);
     await removeAttachment(db, FILE);
     expect(await ids()).toEqual([]);
+  });
+});
+
+describe('nextFileAttemptAt', () => {
+  it('is null while no file transfer is waiting', async () => {
+    expect(await nextFileAttemptAt(db)).toBeNull();
+    await add();
+    await uploaded();
+    expect(await nextFileAttemptAt(db)).toBeNull();
+  });
+
+  it('says when a backed-off upload may be retried', async () => {
+    await add();
+    const now = Date.now();
+    await failUpload(db, (await dueUploads(db, now))[0]!, 'retry', now);
+    const at = await nextFileAttemptAt(db);
+    expect(at).toBeGreaterThan(now);
+    expect(await dueUploads(db, at!)).toHaveLength(1);
+  });
+
+  it('ignores an upload parked for the user', async () => {
+    await add();
+    const now = Date.now();
+    await failUpload(db, (await dueUploads(db, now))[0]!, 'rejected', now);
+    expect(await nextFileAttemptAt(db)).toBeNull();
+  });
+
+  it('takes the earliest of uploads and stored-file deletions', async () => {
+    await add();
+    await db.run('UPDATE attachment_files SET next_attempt_at = 9000');
+    await db.run('INSERT INTO storage_deletions (storage_path, next_attempt_at) VALUES (?, ?)', [
+      'u/f/old.jpg',
+      5000,
+    ]);
+    expect(await nextFileAttemptAt(db)).toBe(5000);
   });
 });
