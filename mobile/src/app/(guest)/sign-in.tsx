@@ -8,9 +8,8 @@ import { AuthLayout } from '@/components/auth-layout';
 import { FormError, PrimaryButton, TextButton, TextField } from '@/components/form';
 import { ResendEmail } from '@/components/resend-email';
 import { authErrorKey, type AuthErrorKey } from '@/services/auth';
-import { signInSchema, type SignInValues, type ValidationKey } from '@/services/auth-forms';
+import { signInSchema, submitSignIn, type SignInValues, type ValidationKey } from '@journal/data';
 import { supabase } from '@/services/supabase';
-import { submitSignIn } from '@/services/sign-in-submit';
 
 export default function SignInScreen() {
   const { t } = useTranslation();

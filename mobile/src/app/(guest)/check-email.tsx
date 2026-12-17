@@ -5,7 +5,7 @@ import { Text } from 'react-native';
 import { AuthLayout } from '@/components/auth-layout';
 import { TextButton } from '@/components/form';
 import { ResendEmail } from '@/components/resend-email';
-import { emailSchema } from '@/services/auth-forms';
+import { emailSchema } from '@journal/data';
 
 export default function CheckEmailScreen() {
   const { t } = useTranslation();

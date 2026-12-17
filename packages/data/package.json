@@ -19,6 +19,7 @@
     "@journal/design-tokens": "workspace:*",
     "@journal/i18n": "workspace:*",
     "@supabase/supabase-js": "^2.120.0",
+    "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },
   "devDependencies": {

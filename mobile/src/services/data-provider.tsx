@@ -5,15 +5,11 @@ import { AppState } from 'react-native';
 import {
   localNamesById,
   referencedLocalNames,
-  conflictCount,
-  refusedCount,
-  unsyncedCount,
   readPreferences,
   writePreferences,
   type SqlDb,
   createSupabaseSyncApi,
-  runSync,
-  useSyncStatus,
+  createSyncer,
 } from '@journal/data';
 import { deleteUserDb, openUserDb } from '@/storage/expo-db';
 import { usePreferences } from '@/stores/preferences';
@@ -35,53 +31,19 @@ const DataContext = createContext<Data | null>(null);
 
 const syncApi = createSupabaseSyncApi(supabase);
 
-function createSyncer(db: SqlDb, userId: string) {
-  const files = supabaseFileApi(userId);
-  let running: Promise<void> | null = null;
-  let again = false;
-
-  const once = async () => {
-    useSyncStatus.setState({ status: 'syncing' });
-    try {
-      await runSync(db, syncApi, files);
-      // Pulled rows may include preference changes from another device.
+function syncerFor(db: SqlDb, userId: string) {
+  return createSyncer({
+    db,
+    api: syncApi,
+    files: supabaseFileApi(userId),
+    afterSync: async () => {
       usePreferences.getState().hydrate(await readPreferences(db, userId));
-      useSyncStatus.setState({
-        status: 'idle',
-        lastSyncedAt: new Date().toISOString(),
-      });
-    } catch {
-      // Never log the error: it can carry row data. The outbox keeps every change.
+    },
+    isOffline: async () => {
       const network = await Network.getNetworkStateAsync().catch(() => null);
-      useSyncStatus.setState({
-        status: network?.isInternetReachable === false ? 'offline' : 'error',
-      });
-    } finally {
-      useSyncStatus.setState({
-        unsynced: await unsyncedCount(db),
-        conflicts: await conflictCount(db),
-        refused: await refusedCount(db),
-      });
-    }
-  };
-
-  /** Single-flight: a request during a sync runs one more sync afterwards. */
-  const syncNow = async (): Promise<void> => {
-    if (running) {
-      again = true;
-      return running;
-    }
-    running = (async () => {
-      do {
-        again = false;
-        await once();
-      } while (again);
-    })().finally(() => {
-      running = null;
-    });
-    return running;
-  };
-  return syncNow;
+      return network?.isInternetReachable === false;
+    },
+  });
 }
 
 /**
@@ -116,7 +78,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       } catch {
         // ignore
       }
-      const syncNow = createSyncer(opened, userId);
+      const syncNow = syncerFor(opened, userId);
       const syncSoon = () => {
         clearTimeout(debounce);
         debounce = setTimeout(() => void syncNow(), 2_000);
