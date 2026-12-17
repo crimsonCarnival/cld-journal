@@ -1,0 +1,189 @@
+'use client';
+
+import {
+  createSyncer,
+  readPreferences,
+  useSyncStatus,
+  writePreferences,
+  type SqlDb,
+} from '@journal/data';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { useAuth } from '@/auth/auth-provider';
+import { OtherTabScreen } from '@/components/other-tab-screen';
+import { StatusScreen } from '@/components/status-screen';
+import { UnsupportedBrowser } from '@/components/unsupported-browser';
+import { hasOpfs } from '@/storage/opfs-support';
+import { acquireTabLock } from '@/storage/tab-lock';
+import { deleteUserDb, openUserDb } from '@/storage/user-db';
+import { usePreferences } from '@/stores/preferences';
+import { getSupabase } from '@/supabase/browser-client';
+
+import { webSyncApi } from './supabase-apis';
+import { bindSyncTriggers } from './sync-triggers';
+
+export type Data = {
+  userId: string;
+  db: SqlDb;
+  syncNow: () => Promise<void>;
+  /** Call after a local write: syncs once writes pause for a moment. */
+  syncSoon: () => void;
+};
+
+type Blocked = 'other-tab' | 'unsupported' | 'failed';
+
+const DataContext = createContext<Data | null>(null);
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Opens the database, retrying when this tab has just taken it over: the
+ * previous tab releases its OPFS handles asynchronously.
+ */
+async function openWithRetry(userId: string, attempts: number): Promise<SqlDb> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await openUserDb(userId);
+    } catch (error) {
+      if (attempt >= attempts) throw error;
+      await wait(300);
+    }
+  }
+}
+
+/**
+ * Opens the signed-in account's database in this browser and runs sync
+ * while signed in: at start, when the tab becomes visible again, when the
+ * network comes back, and shortly after local writes. Same rules as mobile.
+ */
+export function DataProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
+  const { session } = useAuth();
+  const userId = session?.user.id ?? null;
+  const [data, setData] = useState<Data | null>(null);
+  const [blocked, setBlocked] = useState<{ userId: string; reason: Blocked } | null>(null);
+  // Bumped by "Use this tab": reruns the effect, taking the lock over.
+  const [takeover, setTakeover] = useState(0);
+
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    let db: SqlDb | null = null;
+    let debounce: ReturnType<typeof setTimeout> | undefined;
+    const cleanups: (() => void)[] = [];
+    const steal = takeover > 0;
+
+    void (async () => {
+      if (!hasOpfs()) {
+        if (!cancelled) setBlocked({ userId, reason: 'unsupported' });
+        return;
+      }
+      const lock = await acquireTabLock(navigator.locks, userId, steal);
+      if (!lock) {
+        if (!cancelled) setBlocked({ userId, reason: 'other-tab' });
+        return;
+      }
+      cleanups.push(lock.release);
+      if (cancelled) return lock.release();
+
+      let opened: SqlDb;
+      try {
+        opened = await openWithRetry(userId, steal ? 10 : 1);
+      } catch (error) {
+        lock.release();
+        if (!cancelled) {
+          const code = (error as { code?: string }).code;
+          setBlocked({ userId, reason: code === 'opfs-unavailable' ? 'unsupported' : 'failed' });
+        }
+        return;
+      }
+      if (cancelled) {
+        await opened.close();
+        return lock.release();
+      }
+      db = opened;
+      setBlocked(null);
+
+      // Another tab pressed "Use this tab": stop writing and step aside.
+      void lock.lost.then(() => {
+        if (cancelled) return;
+        cancelled = true;
+        cleanups.forEach((fn) => fn());
+        void opened.close().catch(() => undefined);
+        setData(null);
+        setBlocked({ userId, reason: 'other-tab' });
+      });
+
+      const syncNow = createSyncer({
+        db: opened,
+        api: webSyncApi(),
+        afterSync: async () => {
+          usePreferences.getState().hydrate(await readPreferences(opened, userId));
+        },
+        isOffline: () => Promise.resolve(!navigator.onLine),
+      });
+      const syncSoon = () => {
+        clearTimeout(debounce);
+        debounce = setTimeout(() => void syncNow(), 2_000);
+      };
+
+      usePreferences.getState().hydrate(await readPreferences(opened, userId));
+      usePreferences.getState().setPersist((patch) => {
+        void writePreferences(opened, userId, patch).then(syncSoon);
+      });
+
+      cleanups.push(bindSyncTriggers({ doc: document, win: window }, () => void syncNow()));
+      // Unsynced changes are safe in the database, but warn before leaving
+      // so they are not stranded in a browser the user may not reopen soon.
+      const onBeforeUnload = (event: BeforeUnloadEvent) => {
+        if (useSyncStatus.getState().unsynced > 0) event.preventDefault();
+      };
+      window.addEventListener('beforeunload', onBeforeUnload);
+      cleanups.push(() => window.removeEventListener('beforeunload', onBeforeUnload));
+      // Ask the browser not to evict the journal under storage pressure.
+      void navigator.storage?.persist?.().catch(() => undefined);
+
+      setData({ userId, db: opened, syncNow, syncSoon });
+      void syncNow();
+    })();
+
+    return () => {
+      if (!cancelled) {
+        cancelled = true;
+        cleanups.forEach((fn) => fn());
+      }
+      clearTimeout(debounce);
+      usePreferences.getState().setPersist(null);
+      // Session ended (sign-out or expiry): close, but keep the file. Only an
+      // explicit sign-out deletes it (signOutAndWipe), so an expired session
+      // never destroys changes that have not synced yet.
+      void db?.close().catch(() => undefined);
+    };
+  }, [userId, takeover]);
+
+  const reason = blocked && blocked.userId === userId ? blocked.reason : null;
+  if (reason === 'other-tab') return <OtherTabScreen onUseHere={() => setTakeover((n) => n + 1)} />;
+  if (reason === 'unsupported') return <UnsupportedBrowser />;
+  if (reason === 'failed') {
+    return <StatusScreen title={t('common.appName')} body={t('web.openFailed')} />;
+  }
+
+  // Ignore data left from a previous account until the new one has opened.
+  const current = data?.userId === userId ? data : null;
+  return <DataContext.Provider value={current}>{children}</DataContext.Provider>;
+}
+
+/** The signed-in account's data, or null while it opens. */
+export function useData(): Data | null {
+  return useContext(DataContext);
+}
+
+/** Explicit sign-out: ends the session, then deletes this account's local cache. */
+export async function signOutAndWipe({ db, userId }: Data): Promise<void> {
+  // scope 'local': sign out this browser only, not the user's other devices.
+  const { error } = await getSupabase().auth.signOut({ scope: 'local' });
+  if (error) throw error;
+  await db.close().catch(() => undefined);
+  await deleteUserDb(userId);
+}
