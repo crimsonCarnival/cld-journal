@@ -6,13 +6,3 @@ packages:
 onlyBuiltDependencies:
   - supabase
 
-# nativewind/babel is a one-line re-export of react-native-css-interop's
-# Babel preset, which loads @babel/plugin-transform-react-jsx by name without
-# declaring it. Babel resolves that name from the folder of the preset file it
-# loaded (nativewind's), so the plugin must be nativewind's dependency. Without
-# it, it only resolves through pnpm's hidden hoisting; EAS builds failed with
-# "Cannot find module '@babel/plugin-transform-react-jsx'".
-packageExtensions:
-  nativewind:
-    dependencies:
-      '@babel/plugin-transform-react-jsx': ^7.28.6
