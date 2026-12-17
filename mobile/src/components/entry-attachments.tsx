@@ -26,16 +26,16 @@ import {
 } from 'react-native';
 
 import { deleteLocalFiles, downloadFile, importFile, localFile } from '@/services/attachment-files';
-import { useSyncStatus } from '@/services/sync-status';
 import {
+  useSyncStatus,
   addAttachment,
   listAttachments,
   removeAttachment,
   retryUpload,
   setLocalName,
   type Attachment,
-} from '@/storage/attachments';
-import type { SqlDb } from '@/storage/sql';
+  type SqlDb,
+} from '@journal/data';
 import { useTheme } from '@/theme/theme-provider';
 
 type Options = {

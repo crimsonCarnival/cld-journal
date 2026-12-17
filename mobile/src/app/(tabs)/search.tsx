@@ -17,9 +17,13 @@ import { EntryRow } from '@/components/entry-row';
 import { EmptyState, Screen } from '@/components/screen';
 import { deviceTimeZone } from '@/lib/format';
 import { useData } from '@/services/data-provider';
-import type { EntrySummary } from '@/storage/entries';
-import { searchEntries } from '@/storage/search';
-import { listTags, tagsForEntries, type Tag } from '@/storage/tags';
+import {
+  type EntrySummary,
+  searchEntries,
+  listTags,
+  tagsForEntries,
+  type Tag,
+} from '@journal/data';
 import { useTheme } from '@/theme/theme-provider';
 
 /** Wait for a pause in typing before querying. */

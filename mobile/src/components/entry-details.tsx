@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
-import type { Tag } from '@/storage/tags';
+import type { Tag } from '@journal/data';
 import { useTheme } from '@/theme/theme-provider';
 
 export const MOOD_ICONS: Record<MoodLevel, LucideIcon> = {

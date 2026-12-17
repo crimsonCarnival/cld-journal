@@ -30,9 +30,13 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { ensureLocal, openOutside } from '@/components/entry-attachments';
 import { deleteDisplayCopy, deleteLocalFiles } from '@/services/attachment-files';
 import { useEditorRequests } from '@/stores/editor-requests';
-import { listAttachments, removeAttachment, type Attachment } from '@/storage/attachments';
-import { getEntry } from '@/storage/entries';
-import type { SqlDb } from '@/storage/sql';
+import {
+  listAttachments,
+  removeAttachment,
+  type Attachment,
+  getEntry,
+  type SqlDb,
+} from '@journal/data';
 
 // Photos are judged on a dark ground whatever the app theme, as in the system viewers.
 const ink = palette.dark;

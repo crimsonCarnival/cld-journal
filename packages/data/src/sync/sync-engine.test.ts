@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { enqueue, unsyncedCount } from '@/storage/outbox';
-import { migrate, rowKey } from '@/storage/schema';
-import type { SqlDb } from '@/storage/sql';
-import { openTestDb } from '@/storage/test-db';
+import { enqueue, unsyncedCount } from '../storage/outbox';
+import { migrate, rowKey } from '../storage/schema';
+import type { SqlDb } from '../storage/sql';
+import { openTestDb } from '../storage/test-db';
 
 import { push, runSync, type SyncApi } from './sync-engine';
 

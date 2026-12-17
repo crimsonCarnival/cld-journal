@@ -11,8 +11,7 @@ import { toEntryFilter, EMPTY_FILTERS, type Period } from '@/components/entry-fi
 import { BackHeader, SectionTitle } from '@/components/screen';
 import { deviceTimeZone, formatShortDate, weekdayInitials, weekStartFor } from '@/lib/format';
 import { useData } from '@/services/data-provider';
-import { emotionCounts } from '@/storage/emotions';
-import { daySummaries, moodCounts, type DaySummary } from '@/storage/entries';
+import { emotionCounts, daySummaries, moodCounts, type DaySummary } from '@journal/data';
 import { useTheme } from '@/theme/theme-provider';
 
 /**

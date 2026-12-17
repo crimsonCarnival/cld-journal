@@ -18,8 +18,7 @@ import { EntryRow } from '@/components/entry-row';
 import { EmptyState, Screen } from '@/components/screen';
 import { deviceTimeZone } from '@/lib/format';
 import { useData } from '@/services/data-provider';
-import { listEntries, type EntrySummary } from '@/storage/entries';
-import { listTags, tagsForEntries, type Tag } from '@/storage/tags';
+import { listEntries, type EntrySummary, listTags, tagsForEntries, type Tag } from '@journal/data';
 import { useTheme } from '@/theme/theme-provider';
 
 const PAGE = 30;

@@ -4,8 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
 import { MOOD_ICONS } from '@/components/entry-details';
-import type { EntryFilter } from '@/storage/entries';
-import type { Tag } from '@/storage/tags';
+import type { EntryFilter, Tag } from '@journal/data';
 import { useTheme } from '@/theme/theme-provider';
 
 export type Period = 'all' | 'week' | 'month' | 'year';

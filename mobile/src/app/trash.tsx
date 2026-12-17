@@ -6,12 +6,7 @@ import { ScreenFrame } from '@/components/screen';
 
 import { BackHeader, EmptyState } from '@/components/screen';
 import { useData } from '@/services/data-provider';
-import {
-  deletePermanently,
-  listEntries,
-  restoreFromTrash,
-  type EntrySummary,
-} from '@/storage/entries';
+import { deletePermanently, listEntries, restoreFromTrash, type EntrySummary } from '@journal/data';
 
 // The trash shows everything at once: it only holds what the user deleted,
 // so it stays small. Paging can come later if that turns out wrong.

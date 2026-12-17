@@ -1,4 +1,4 @@
-import type { FileApi } from './attachment-sync';
+import type { FileApi } from '@journal/data';
 import { localFile } from './attachment-files';
 import { supabase } from './supabase';
 

@@ -10,10 +10,10 @@ import {
 } from '@journal/core';
 
 import { deleteRemoved, uploadPending, type FileApi } from './attachment-sync';
-import { ack, fail, markInFlight, nextDue, type OutboxEntry } from '@/storage/outbox';
-import { applyPulledPage, readCursor, upsertRows } from '@/storage/remote';
-import { PRIMARY_KEYS, type LocalTable } from '@/storage/schema';
-import type { SqlDb, SqlValue } from '@/storage/sql';
+import { ack, fail, markInFlight, nextDue, type OutboxEntry } from '../storage/outbox';
+import { applyPulledPage, readCursor, upsertRows } from '../storage/remote';
+import { PRIMARY_KEYS, type LocalTable } from '../storage/schema';
+import type { SqlDb, SqlValue } from '../storage/sql';
 
 type Row = Record<string, unknown>;
 

@@ -2,21 +2,26 @@ import * as Network from 'expo-network';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
-import { localNamesById, referencedLocalNames } from '@/storage/attachments';
-import { conflictCount, refusedCount } from '@/storage/conflicts';
+import {
+  localNamesById,
+  referencedLocalNames,
+  conflictCount,
+  refusedCount,
+  unsyncedCount,
+  readPreferences,
+  writePreferences,
+  type SqlDb,
+  createSupabaseSyncApi,
+  runSync,
+  useSyncStatus,
+} from '@journal/data';
 import { deleteUserDb, openUserDb } from '@/storage/expo-db';
-import { unsyncedCount } from '@/storage/outbox';
-import { readPreferences, writePreferences } from '@/storage/preferences';
-import type { SqlDb } from '@/storage/sql';
 import { usePreferences } from '@/stores/preferences';
 
 import { deleteAccountFiles, sweepDisplayCopies, sweepLocalFiles } from './attachment-files';
 import { useAuth } from './auth';
 import { supabase } from './supabase';
 import { supabaseFileApi } from './supabase-file-api';
-import { supabaseSyncApi } from './supabase-sync-api';
-import { runSync } from './sync-engine';
-import { useSyncStatus } from './sync-status';
 
 type Data = {
   userId: string;
@@ -28,6 +33,8 @@ type Data = {
 
 const DataContext = createContext<Data | null>(null);
 
+const syncApi = createSupabaseSyncApi(supabase);
+
 function createSyncer(db: SqlDb, userId: string) {
   const files = supabaseFileApi(userId);
   let running: Promise<void> | null = null;
@@ -36,7 +43,7 @@ function createSyncer(db: SqlDb, userId: string) {
   const once = async () => {
     useSyncStatus.setState({ status: 'syncing' });
     try {
-      await runSync(db, supabaseSyncApi, files);
+      await runSync(db, syncApi, files);
       // Pulled rows may include preference changes from another device.
       usePreferences.getState().hydrate(await readPreferences(db, userId));
       useSyncStatus.setState({
