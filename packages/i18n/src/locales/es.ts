@@ -437,7 +437,7 @@ export const es: Resource = {
     },
     trashConfirm: {
       title: '¿Mover a la papelera?',
-      body: 'Puedes restaurarla desde la Papelera en la app de tu teléfono.',
+      body: 'Puedes restaurarla desde la Papelera, en Ajustes.',
       confirm: 'Mover a la papelera',
     },
     notFound: 'Esta página no existe.',

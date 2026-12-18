@@ -433,7 +433,7 @@ export const en = {
     },
     trashConfirm: {
       title: 'Move to trash?',
-      body: 'You can restore it from Trash in the app on your phone.',
+      body: 'You can restore it from Trash in Settings.',
       confirm: 'Move to trash',
     },
     notFound: 'This page does not exist.',
