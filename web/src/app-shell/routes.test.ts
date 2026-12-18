@@ -20,6 +20,7 @@ describe('parseRoute', () => {
     expect(parseRoute(paths.syncIssues)).toEqual({ screen: 'sync-issues' });
     expect(parseRoute(paths.exportJournal)).toEqual({ screen: 'export' });
     expect(parseRoute(paths.deleteAccount)).toEqual({ screen: 'delete-account' });
+    expect(parseRoute(paths.lock)).toEqual({ screen: 'lock' });
     expect(parseRoute('/settings/nope')).toEqual({ screen: 'not-found' });
     expect(parseRoute('/tags')).toEqual({ screen: 'not-found' });
   });

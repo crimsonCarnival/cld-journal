@@ -10,6 +10,7 @@ import { EntryScreen } from '@/screens/entry-screen';
 import { ExportScreen } from '@/screens/export-screen';
 import { HomeScreen } from '@/screens/home-screen';
 import { JournalScreen } from '@/screens/journal-screen';
+import { LockSettingsScreen } from '@/screens/lock-settings-screen';
 import { MoodHistoryScreen } from '@/screens/mood-history-screen';
 import { SearchScreen } from '@/screens/search-screen';
 import { SettingsScreen } from '@/screens/settings-screen';
@@ -46,6 +47,8 @@ export function AppScreens() {
       return <ExportScreen />;
     case 'delete-account':
       return <DeleteAccountScreen />;
+    case 'lock':
+      return <LockSettingsScreen />;
     case 'entry':
       // The editor is its own view at every width, never beside the list.
       return <EntryScreen key={route.id ?? 'new'} id={route.id} />;

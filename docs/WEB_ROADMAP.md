@@ -59,6 +59,14 @@ Design: [ADR 0003](adr/0003-web-client.md) and the
   deleted does `deleteAccountAndWipe` remove this browser's database and
   files, then end the session.
 
+## Journal lock (after W3)
+
+- **Route**: `/settings/lock`, the first row of "Privacy and data".
+- Web's version of mobile's app lock: a passcode, optionally fingerprint or
+  face (WebAuthn platform authenticator), on load and after 30 seconds away.
+  Per browser; hides but does not encrypt. Details and limits in
+  [SECURITY.md](SECURITY.md), "Journal lock on web".
+
 ## W2: organizing and reflecting
 
 - **Routes**: `/calendar`, `/search`, and the settings sub-screens
