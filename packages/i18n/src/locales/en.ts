@@ -8,6 +8,7 @@ export const en = {
     save: 'Save',
     delete: 'Delete',
     retry: 'Try again',
+    clear: 'Clear',
     loading: 'Loading…',
   },
   deviceStatus: {

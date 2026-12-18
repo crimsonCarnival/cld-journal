@@ -3,6 +3,8 @@
 import {
   attachmentSrc,
   EMPTY_DOC,
+  type EmotionKey,
+  type MoodLevel,
   isImageType,
   fromEditorDoc,
   isEmptyDoc,
@@ -14,15 +16,22 @@ import {
   createEntry,
   moveToTrash,
   updateEntry,
+  createTag,
+  getEntryEmotions,
+  getEntryTags,
+  listTags,
+  setEntryEmotions,
+  setEntryTags,
   type Attachment,
   type Autosave,
+  type Tag,
   type AutosaveStatus,
   type Entry,
   type SqlDb,
 } from '@journal/data';
 import { EditorContent, useEditor, type JSONContent } from '@tiptap/react';
-import { Check, Plus, Star, Trash2 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Check, Plus, Star, Tag as TagIcon, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AppLink } from '@/app-shell/app-link';
@@ -39,6 +48,8 @@ import { cspNonce } from '@/security/nonce';
 import { usePreferences } from '@/stores/preferences';
 
 import { ConfirmDialog } from './confirm-dialog';
+import { EntryDetails } from './entry-details';
+import { MOOD_ICONS } from './entry-row';
 import {
   AddDialog,
   AttachmentStrip,
@@ -49,7 +60,7 @@ import {
 import { glassPanel } from './glass';
 
 /** What changed since the last save. Content is read at save time. */
-type Patch = { title?: string; content?: true };
+type Patch = { title?: string; content?: true; mood?: MoodLevel | null };
 
 // editorFontSizes (design tokens) as classes: 16, 18 and 21 px.
 const FONT_SIZE = { small: 'text-[16px]', medium: 'text-[18px]', large: 'text-[21px]' } as const;
@@ -61,21 +72,29 @@ type Props = {
   entryId: string;
   /** null for a new entry: it is created on the first save that has text. */
   initial: Entry | null;
+  /** When a new entry is about (from the calendar); now by default. */
+  journalAt?: string;
 };
 
-export function EntryEditor({ db, userId, syncSoon, entryId, initial }: Props) {
+export function EntryEditor({ db, userId, syncSoon, entryId, initial, journalAt }: Props) {
   const { t } = useTranslation();
   const fontSize = usePreferences((s) => s.editorFontSize);
   const [title, setTitle] = useState(initial?.title ?? '');
   const [status, setStatus] = useState<AutosaveStatus>('idle');
   const [favorite, setFavorite] = useState(initial?.isFavorite ?? false);
   const [confirmTrash, setConfirmTrash] = useState(false);
-  const [openedAt] = useState(() => new Date().toISOString());
+  const [openedAt] = useState(() => journalAt ?? new Date().toISOString());
   const created = useRef(initial !== null);
   const [isCreated, setIsCreated] = useState(initial !== null);
   const autosaveRef = useRef<Autosave<Patch> | null>(null);
   const readOnly = initial?.readOnly ?? false;
   const [addOpen, setAddOpen] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
+  const detailsId = useId();
+  const [mood, setMood] = useState<MoodLevel | null>(initial?.mood ?? null);
+  const [emotions, setEmotions] = useState<EmotionKey[]>([]);
+  const [tags, setTags] = useState<Tag[]>([]);
+  const [allTags, setAllTags] = useState<Tag[]>([]);
   const [viewing, setViewing] = useState<string | null>(null);
   const [removing, setRemoving] = useState<Attachment | null>(null);
   // Local copies of this entry's files as blob: URLs, freed when it closes.
@@ -128,13 +147,16 @@ export function EntryEditor({ db, userId, syncSoon, entryId, initial }: Props) {
 
         if (!created.current) {
           // Opening "new entry" and leaving without writing must not create one.
-          if (!newTitle && !(contentJson && !isEmptyDoc(contentJson))) return;
+          // A mood alone is enough: it is something the user chose to record.
+          const hasMood = patch.mood !== undefined && patch.mood !== null;
+          if (!newTitle && !(contentJson && !isEmptyDoc(contentJson)) && !hasMood) return;
           await createEntry(db, {
             id: entryId,
             journalAt: openedAt,
             entryTimezone: deviceTimeZone(),
             title: newTitle ?? null,
             contentJson,
+            mood: patch.mood ?? null,
           });
           created.current = true;
           setIsCreated(true);
@@ -142,6 +164,7 @@ export function EntryEditor({ db, userId, syncSoon, entryId, initial }: Props) {
           await updateEntry(db, entryId, {
             ...(newTitle !== undefined && { title: newTitle }),
             ...(contentJson && { contentJson }),
+            ...(patch.mood !== undefined && { mood: patch.mood }),
           });
         }
         syncSoon();
@@ -160,6 +183,25 @@ export function EntryEditor({ db, userId, syncSoon, entryId, initial }: Props) {
       trackSave(autosave.flush().finally(() => autosave.dispose()));
     };
   }, [db, entryId, openedAt, syncSoon]);
+
+  // Emotions and tags live in their own tables; mood is a column of the entry.
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const [nextEmotions, nextTags, everyTag] = await Promise.all([
+        getEntryEmotions(db, entryId),
+        getEntryTags(db, entryId),
+        listTags(db),
+      ]);
+      if (cancelled) return;
+      setEmotions(nextEmotions);
+      setTags(nextTags);
+      setAllTags(everyTag);
+    })().catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [db, entryId]);
 
   // Closing the tab with an edit not yet written: ask the browser to confirm.
   const unsaved = status === 'dirty' || status === 'saving' || status === 'failed';
@@ -194,6 +236,38 @@ export function EntryEditor({ db, userId, syncSoon, entryId, initial }: Props) {
       setIsCreated(true);
     }
     await write();
+    syncSoon();
+  };
+
+  const changeMood = (next: MoodLevel | null) => {
+    setMood(next);
+    autosaveRef.current?.change({ mood: next });
+  };
+
+  // Emotion and tag rows point at the entry, so it is created first if needed.
+  const changeEmotions = (next: EmotionKey[]) => {
+    const previous = emotions;
+    setEmotions(next);
+    void withEntry(() => setEntryEmotions(db, entryId, next)).catch(() => setEmotions(previous));
+  };
+
+  const applyTags = (next: Tag[]) => {
+    const previous = tags;
+    setTags(next);
+    void withEntry(() =>
+      setEntryTags(
+        db,
+        entryId,
+        next.map((tag) => tag.id),
+      ),
+    ).catch(() => setTags(previous));
+  };
+
+  const addTag = async (name: string) => {
+    // Returns the existing tag when the name is already taken.
+    const tag = await createTag(db, { id: crypto.randomUUID(), name });
+    if (!allTags.some((known) => known.id === tag.id)) setAllTags((all) => [...all, tag]);
+    if (!tags.some((assigned) => assigned.id === tag.id)) applyTags([...tags, tag]);
     syncSoon();
   };
 
@@ -239,6 +313,9 @@ export function EntryEditor({ db, userId, syncSoon, entryId, initial }: Props) {
       .run();
   };
 
+  // The details button shows the chosen mood, so it is visible at a glance.
+  const DetailsIcon = mood ? MOOD_ICONS[mood] : TagIcon;
+
   const viewed = viewing ? (attachments.items.find((item) => item.id === viewing) ?? null) : null;
 
   const trash = async () => {
@@ -280,6 +357,19 @@ export function EntryEditor({ db, userId, syncSoon, entryId, initial }: Props) {
           >
             {status === 'idle' ? '' : t(`editor.status.${status}`)}
           </p>
+          <button
+            type="button"
+            aria-expanded={showDetails}
+            aria-controls={detailsId}
+            aria-label={t(showDetails ? 'editor.details.hide' : 'editor.details.show')}
+            title={t(showDetails ? 'editor.details.hide' : 'editor.details.show')}
+            onClick={() => setShowDetails((shown) => !shown)}
+            className={`flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-text ${
+              showDetails ? 'bg-secondary' : 'hover:bg-secondary'
+            }`}
+          >
+            <DetailsIcon size={20} aria-hidden />
+          </button>
           {!readOnly ? (
             <div className="flex shrink-0 items-center gap-0.5">
               <button
@@ -346,6 +436,20 @@ export function EntryEditor({ db, userId, syncSoon, entryId, initial }: Props) {
           aria-label={t('editor.titlePlaceholder')}
           className="mb-2 w-full bg-transparent font-title text-[32px] text-text outline-none placeholder:text-muted"
         />
+        {showDetails ? (
+          <EntryDetails
+            id={detailsId}
+            mood={mood}
+            emotions={emotions}
+            tags={tags}
+            allTags={allTags}
+            readOnly={readOnly}
+            onMoodChange={changeMood}
+            onEmotionsChange={changeEmotions}
+            onAddTag={(name) => void addTag(name).catch(() => undefined)}
+            onRemoveTag={(tagId) => applyTags(tags.filter((tag) => tag.id !== tagId))}
+          />
+        ) : null}
         <AttachmentStrip
           attachments={attachments}
           files={files}

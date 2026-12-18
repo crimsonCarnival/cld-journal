@@ -7,7 +7,7 @@ Design: [ADR 0003](adr/0003-web-client.md) and the
 | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
 | W0    | `packages/data`: storage and sync moved out of `mobile/` (move-only)                                                                                           | Done                   |
 | W1    | Next.js app, tokens/fonts/i18n, CSP, auth + email callback, SQLite in OPFS + tab lock, sync, home, journal list, editor (create/edit/trash/favorite), settings | Done, local stack only |
-| W2    | Calendar, search, tags, filters, trash screen, mood/emotions, mood history, sync issues                                                                        | Next                   |
+| W2    | Calendar, search, tags, filters, trash screen, mood/emotions, mood history, sync issues                                                                        | Done                   |
 | W3    | Attachments and photo viewer, export, delete account                                                                                                           | Attachments done       |
 | W4    | Deployment (Vercel), hosted redirect URLs, service worker for offline reload, Playwright in CI                                                                 |                        |
 
@@ -39,5 +39,20 @@ Design: [ADR 0003](adr/0003-web-client.md) and the
 - **UI**: the toolbar's Add button opens "Photo in the text", "Add photo" and
   "Add a file". Files show as thumbnails under the title; photos open in a
   viewer with Download and Remove. Removing a file drops its inline photos.
-- Not done yet: a "has files" filter (W2 filters) and delete forever from
-  the trash screen (W2).
+- The "With files" filter and delete forever from the trash (which sweeps
+  local copies no entry references) came with W2.
+
+## W2: organizing and reflecting
+
+- **Routes**: `/calendar`, `/search`, and the settings sub-screens
+  `/settings/tags`, `/settings/trash`, `/settings/mood-history` and
+  `/settings/sync-issues`. `/entry/new?date=YYYY-MM-DD` starts an entry on a
+  calendar day (noon there if the day is not today).
+- **Editor details**: the header's mood button opens mood, emotions and tags,
+  stored with the shared `setEntryEmotions` / `setEntryTags`.
+- **Filters**: period, mood, favorites (search only), with files and tags; the
+  journal list and search share `web/src/lib/filters.ts` (ported from mobile).
+- **Search is local only**, like mobile: `searchEntries` over the offline
+  cache, so it works offline and never sends a query to the server.
+- **Sync problems**: conflicts and refused changes, with the same choices as
+  mobile. Settings shows a row with the count when there is something to review.

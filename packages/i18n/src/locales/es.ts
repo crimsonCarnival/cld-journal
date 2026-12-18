@@ -8,6 +8,7 @@ export const es: Resource = {
     save: 'Guardar',
     delete: 'Eliminar',
     retry: 'Reintentar',
+    clear: 'Borrar',
     loading: 'Cargando…',
   },
   deviceStatus: {
