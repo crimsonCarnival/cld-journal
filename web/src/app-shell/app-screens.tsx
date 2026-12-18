@@ -5,7 +5,9 @@ import { useTranslation } from 'react-i18next';
 
 import { EmptyState, Screen } from '@/components/screen';
 import { CalendarScreen } from '@/screens/calendar-screen';
+import { DeleteAccountScreen } from '@/screens/delete-account-screen';
 import { EntryScreen } from '@/screens/entry-screen';
+import { ExportScreen } from '@/screens/export-screen';
 import { HomeScreen } from '@/screens/home-screen';
 import { JournalScreen } from '@/screens/journal-screen';
 import { MoodHistoryScreen } from '@/screens/mood-history-screen';
@@ -40,6 +42,10 @@ export function AppScreens() {
       return <MoodHistoryScreen />;
     case 'sync-issues':
       return <SyncIssuesScreen />;
+    case 'export':
+      return <ExportScreen />;
+    case 'delete-account':
+      return <DeleteAccountScreen />;
     case 'entry':
       // The editor is its own view at every width, never beside the list.
       return <EntryScreen key={route.id ?? 'new'} id={route.id} />;

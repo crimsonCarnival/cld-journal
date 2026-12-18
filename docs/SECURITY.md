@@ -99,8 +99,11 @@ handover, storage folder isolation, and server-controlled columns.
   emotions, tags, attachment metadata), `journal.md` and copies of
   attachments stored on this device into a folder the user picks. The screen
   warns that the files are not encrypted. Import is not implemented, so the
-  app never calls an export a backup.
-- **Account deletion** (`services/account-deletion.ts`, migration
+  app never calls an export a backup. The web client builds the same files
+  into one zip in memory and hands it to the browser's download
+  (`web/src/screens/export-screen.tsx`); nothing is uploaded.
+- **Account deletion** (`deleteAccountOnServer` in
+  `packages/data/src/auth/account-deletion.ts`, shared by both apps; migration
   `20261216140629_delete_account`). The user re-enters their password; the
   app deletes every object in the user's storage folder through the Storage
   API (SQL cannot delete `storage.objects`), then calls
@@ -111,7 +114,9 @@ handover, storage folder isolation, and server-controlled columns.
   key is needed anywhere. Access tokens already issued stay valid until they
   expire (at most an hour) but the rows they could reach are gone; other
   devices cannot refresh and keep their local cache until signed out (see
-  "Leftover local caches").
+  "Leftover local caches"). Only after the server deleted the account does
+  the deleting device wipe its own copy (mobile: database, files, app lock;
+  web: OPFS database and files), then end the session.
 
 ## Known gaps / later milestones
 

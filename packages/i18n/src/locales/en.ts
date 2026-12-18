@@ -447,6 +447,12 @@ export const en = {
       body: 'Your journal is stored in the browser so it works offline, and this browser does not support that storage. Try a current version of Chrome, Edge, Firefox or Safari.',
     },
     openFailed: 'Your journal could not be opened in this browser. Reload the page to try again.',
+    export: {
+      warning:
+        'The exported zip file is not encrypted. Anyone who can open it can read your journal.',
+      download: 'Download the export',
+      failed: 'The export could not be made. Try again.',
+    },
   },
   errors: {
     network: 'You appear to be offline. Your changes are saved on this device.',

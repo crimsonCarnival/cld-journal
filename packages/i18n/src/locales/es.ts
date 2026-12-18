@@ -452,6 +452,12 @@ export const es: Resource = {
     },
     openFailed:
       'No se pudo abrir tu diario en este navegador. Recarga la página para intentarlo de nuevo.',
+    export: {
+      warning:
+        'El archivo zip exportado no está cifrado. Cualquiera que pueda abrirlo podrá leer tu diario.',
+      download: 'Descargar la exportación',
+      failed: 'No se pudo hacer la exportación. Inténtalo de nuevo.',
+    },
   },
   errors: {
     network: 'Parece que no tienes conexión. Tus cambios están guardados en este dispositivo.',
