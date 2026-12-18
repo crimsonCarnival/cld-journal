@@ -42,6 +42,19 @@ Design: [ADR 0003](adr/0003-web-client.md) and the
 - The "With files" filter and delete forever from the trash (which sweeps
   local copies no entry references) came with W2.
 
+## Offline reload (W4)
+
+- `web/public/sw.js`, registered in production builds only
+  (`web/src/components/service-worker.tsx`). Page loads go to the network
+  first and fall back to the cached copy of that URL, or to any cached app
+  page (every signed-in path is the same page, routed on the client).
+  `/_next/static` files are cached first. Guest screens and `/auth/*` are
+  never cached; Supabase and other origins always go to the network.
+- Explicit sign-out and account deletion drop the cached pages. Bump
+  `VERSION` in `sw.js` to drop every cache.
+- `/sw.js` is left out of the proxy matcher, which would otherwise redirect
+  a signed-out visitor's registration to `/sign-in`.
+
 ## Export and account deletion (W3, second part)
 
 - **Routes**: `/settings/export` and `/settings/delete-account`, under a
