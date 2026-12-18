@@ -16,6 +16,7 @@ export * from './storage/sql';
 export * from './storage/tags';
 export * from './sync/attachment-sync';
 export * from './sync/autosave';
+export * from './sync/retry-sync';
 export * from './sync/supabase-sync-api';
 export * from './sync/sync-engine';
 export * from './sync/sync-status';

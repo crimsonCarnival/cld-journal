@@ -10,6 +10,8 @@ import {
   type SqlDb,
   createSupabaseSyncApi,
   createSyncer,
+  nextRetryAt,
+  withRetry,
 } from '@journal/data';
 import { deleteUserDb, openUserDb } from '@/storage/expo-db';
 import { usePreferences } from '@/stores/preferences';
@@ -31,18 +33,29 @@ const DataContext = createContext<Data | null>(null);
 
 const syncApi = createSupabaseSyncApi(supabase);
 
+const isOffline = async () => {
+  const network = await Network.getNetworkStateAsync().catch(() => null);
+  return network?.isInternetReachable === false;
+};
+
+/**
+ * The account's syncer. After each sync it also schedules one more for when
+ * a change or file that failed (and is waiting out its backoff) comes due;
+ * otherwise it would wait for the next foreground, network change or edit.
+ */
 function syncerFor(db: SqlDb, userId: string) {
-  return createSyncer({
+  const syncer = createSyncer({
     db,
     api: syncApi,
     files: supabaseFileApi(userId),
     afterSync: async () => {
       usePreferences.getState().hydrate(await readPreferences(db, userId));
     },
-    isOffline: async () => {
-      const network = await Network.getNetworkStateAsync().catch(() => null);
-      return network?.isInternetReachable === false;
-    },
+    isOffline,
+  });
+  return withRetry(syncer, {
+    nextAttemptAt: () => nextRetryAt(db),
+    isOnline: async () => !(await isOffline()),
   });
 }
 
@@ -61,6 +74,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     let db: SqlDb | null = null;
     let debounce: ReturnType<typeof setTimeout> | undefined;
+    let stopRetrying = () => undefined as void;
     const subscriptions: { remove: () => void }[] = [];
 
     void (async () => {
@@ -78,7 +92,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       } catch {
         // ignore
       }
-      const syncNow = syncerFor(opened, userId);
+      const retrying = syncerFor(opened, userId);
+      stopRetrying = retrying.stop;
+      const syncNow = retrying.syncNow;
       const syncSoon = () => {
         clearTimeout(debounce);
         debounce = setTimeout(() => void syncNow(), 2_000);
@@ -105,6 +121,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
       clearTimeout(debounce);
+      stopRetrying();
       subscriptions.forEach((s) => s.remove());
       usePreferences.getState().setPersist(null);
       // Session ended (sign-out or expiry): close, but keep the file. Only an

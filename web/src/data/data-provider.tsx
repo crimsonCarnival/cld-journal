@@ -3,10 +3,11 @@
 import {
   createSyncer,
   deleteAccountOnServer,
-  nextAttemptAt,
+  nextRetryAt,
   readPreferences,
   referencedLocalNames,
   useSyncStatus,
+  withRetry,
   writePreferences,
   type DeleteOutcome,
   type SqlDb,
@@ -29,7 +30,6 @@ import { usePreferences } from '@/stores/preferences';
 import { getSupabase } from '@/supabase/browser-client';
 
 import { afterPendingSaves } from './pending-saves';
-import { withRetry } from './retry-sync';
 import { webSyncApi } from './supabase-apis';
 import { supabaseFileApi } from './supabase-file-api';
 import { bindSyncTriggers } from './sync-triggers';
@@ -151,7 +151,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
           },
           isOffline: () => Promise.resolve(!navigator.onLine),
         }),
-        { nextAttemptAt: () => nextAttemptAt(opened), isOnline: () => navigator.onLine },
+        { nextAttemptAt: () => nextRetryAt(opened), isOnline: () => navigator.onLine },
       );
       cleanups.push(retrying.stop);
       const syncNow = retrying.syncNow;

@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { withRetry } from './retry-sync';
+import { enqueue } from '../storage/outbox';
+import { migrate } from '../storage/schema';
+import { openTestDb } from '../storage/test-db';
+
+import { nextRetryAt, withRetry } from './retry-sync';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -53,11 +57,41 @@ describe('withRetry', () => {
     expect(sync).toHaveBeenCalledTimes(2);
   });
 
+  it('asks an async network check (Expo) before scheduling', async () => {
+    const sync = vi.fn(() => Promise.resolve());
+    const retrying = withRetry(sync, {
+      nextAttemptAt: () => Promise.resolve(12_000),
+      isOnline: () => Promise.resolve(false),
+    });
+    await retrying.syncNow();
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(sync).toHaveBeenCalledTimes(1);
+  });
+
   it('stops retrying once stopped', async () => {
     const { sync, retrying } = setup({ due: [12_000] });
     await retrying.syncNow();
     retrying.stop();
     await vi.advanceTimersByTimeAsync(600_000);
     expect(sync).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('nextRetryAt', () => {
+  it('is the earliest of the outbox head and file transfers, or null', async () => {
+    vi.useRealTimers();
+    const db = openTestDb();
+    await migrate(db);
+    expect(await nextRetryAt(db)).toBeNull();
+
+    await enqueue(db, 'journal_entries', '["e1"]', { kind: 'insert', payload: {} });
+    await db.run('UPDATE outbox SET next_attempt_at = 9000');
+    expect(await nextRetryAt(db)).toBe(9000);
+
+    await db.run('INSERT INTO storage_deletions (storage_path, next_attempt_at) VALUES (?, ?)', [
+      'u/f/old.jpg',
+      5000,
+    ]);
+    expect(await nextRetryAt(db)).toBe(5000);
   });
 });

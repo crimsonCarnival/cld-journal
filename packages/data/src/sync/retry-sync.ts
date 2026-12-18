@@ -1,7 +1,15 @@
+import { nextFileAttemptAt } from '../storage/attachments';
+import { nextAttemptAt } from '../storage/outbox';
+import type { SqlDb } from '../storage/sql';
+
 type Deps = {
-  /** When the queue's next change may be pushed again (outbox nextAttemptAt). */
+  /**
+   * When the earliest backed-off item may be tried again: outbox
+   * nextAttemptAt and file transfers (nextFileAttemptAt); nextRetryAt gives both.
+   */
   nextAttemptAt: () => Promise<number | null>;
-  isOnline: () => boolean;
+  /** navigator.onLine on web; Expo's network state is async. */
+  isOnline: () => boolean | Promise<boolean>;
 };
 
 const MIN_DELAY_MS = 1_000;
@@ -22,7 +30,7 @@ export function withRetry(
   const syncNow = async () => {
     clearTimeout(timer);
     await sync();
-    if (stopped || !isOnline()) return;
+    if (stopped || !(await isOnline())) return;
     const at = await nextAttemptAt().catch(() => null);
     if (at === null || stopped) return;
     clearTimeout(timer);
@@ -36,4 +44,15 @@ export function withRetry(
       clearTimeout(timer);
     },
   };
+}
+
+/**
+ * When the earliest backed-off item, a queued change or a file transfer,
+ * may be tried again, or null when nothing is waiting. For withRetry.
+ */
+export async function nextRetryAt(db: SqlDb): Promise<number | null> {
+  const times = [await nextAttemptAt(db), await nextFileAttemptAt(db)].filter(
+    (t): t is number => t !== null,
+  );
+  return times.length ? Math.min(...times) : null;
 }
