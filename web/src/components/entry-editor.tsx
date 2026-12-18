@@ -3,6 +3,7 @@
 import {
   attachmentSrc,
   EMPTY_DOC,
+  isImageType,
   fromEditorDoc,
   isEmptyDoc,
   sanitizeDoc,
@@ -13,28 +14,38 @@ import {
   createEntry,
   moveToTrash,
   updateEntry,
+  type Attachment,
   type Autosave,
   type AutosaveStatus,
   type Entry,
   type SqlDb,
 } from '@journal/data';
 import { EditorContent, useEditor, type JSONContent } from '@tiptap/react';
-import { Check, Star, Trash2 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Check, Plus, Star, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AppLink } from '@/app-shell/app-link';
 import { navigate } from '@/app-shell/navigate';
 import { paths } from '@/app-shell/routes';
+import { LocalFiles } from '@/data/local-files';
 import { trackSave } from '@/data/pending-saves';
 import { SelectionBubble } from '@/editor/bubble-menu';
 import { EditorToolbar } from '@/editor/editor-toolbar';
 import { journalExtensions } from '@/editor/extensions';
+import { photoIdOf } from '@/editor/inline-photo';
 import { deviceTimeZone } from '@/lib/format';
 import { cspNonce } from '@/security/nonce';
 import { usePreferences } from '@/stores/preferences';
 
 import { ConfirmDialog } from './confirm-dialog';
+import {
+  AddDialog,
+  AttachmentStrip,
+  PhotoViewer,
+  useEntryAttachments,
+  type AddKind,
+} from './entry-attachments';
 import { glassPanel } from './glass';
 
 /** What changed since the last save. Content is read at save time. */
@@ -45,13 +56,14 @@ const FONT_SIZE = { small: 'text-[16px]', medium: 'text-[18px]', large: 'text-[2
 
 type Props = {
   db: SqlDb;
+  userId: string;
   syncSoon: () => void;
   entryId: string;
   /** null for a new entry: it is created on the first save that has text. */
   initial: Entry | null;
 };
 
-export function EntryEditor({ db, syncSoon, entryId, initial }: Props) {
+export function EntryEditor({ db, userId, syncSoon, entryId, initial }: Props) {
   const { t } = useTranslation();
   const fontSize = usePreferences((s) => s.editorFontSize);
   const [title, setTitle] = useState(initial?.title ?? '');
@@ -63,6 +75,12 @@ export function EntryEditor({ db, syncSoon, entryId, initial }: Props) {
   const [isCreated, setIsCreated] = useState(initial !== null);
   const autosaveRef = useRef<Autosave<Patch> | null>(null);
   const readOnly = initial?.readOnly ?? false;
+  const [addOpen, setAddOpen] = useState(false);
+  const [viewing, setViewing] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<Attachment | null>(null);
+  // Local copies of this entry's files as blob: URLs, freed when it closes.
+  const [files] = useState(() => new LocalFiles(db, userId));
+  useEffect(() => () => files.dispose(), [files]);
 
   // The editor's latest JSON, kept outside the editor so a save can still
   // run after the editor is destroyed (leaving the screen).
@@ -74,7 +92,15 @@ export function EntryEditor({ db, syncSoon, entryId, initial }: Props) {
   const editor = useEditor({
     extensions: journalExtensions({
       placeholder: t('editor.placeholder'),
-      photoLabel: t('web.photoOnPhone'),
+      photos: {
+        resolve: (id) => files.photoUrl(id),
+        onOpen: (id) => setViewing(id),
+        labels: {
+          loading: t('attachments.downloading'),
+          notHere: t('attachments.notHere'),
+          open: t('web.openPhoto'),
+        },
+      },
     }),
     content: initialDoc,
     editable: !readOnly,
@@ -153,6 +179,68 @@ export function EntryEditor({ db, syncSoon, entryId, initial }: Props) {
     void updateEntry(db, entryId, { isFavorite: next }).then(syncSoon, () => setFavorite(!next));
   };
 
+  /** Runs a write that needs the entry to exist (a file's row points at it), creating it first. */
+  const withEntry = async (write: () => Promise<void>) => {
+    await autosaveRef.current?.flush();
+    if (!created.current) {
+      await createEntry(db, {
+        id: entryId,
+        journalAt: openedAt,
+        entryTimezone: deviceTimeZone(),
+        title: title.trim() || null,
+        contentJson: sanitizeDoc(fromEditorDoc(docRef.current)).doc,
+      });
+      created.current = true;
+      setIsCreated(true);
+    }
+    await write();
+    syncSoon();
+  };
+
+  /** A file was removed: drop the photos in the text that showed it (ADR 0002). */
+  const dropInlinePhoto = useCallback(
+    (id: string) => {
+      if (!editor || editor.isDestroyed) return;
+      const { tr } = editor.state;
+      const found: { pos: number; size: number }[] = [];
+      tr.doc.descendants((node, pos) => {
+        if (node.type.name === 'image' && photoIdOf(node.attrs) === id) {
+          found.push({ pos, size: node.nodeSize });
+        }
+      });
+      if (found.length === 0) return;
+      for (const { pos, size } of found.reverse()) tr.delete(pos, pos + size);
+      editor.view.dispatch(tr);
+    },
+    [editor],
+  );
+
+  const attachments = useEntryAttachments({
+    db,
+    userId,
+    entryId,
+    files,
+    withEntry,
+    syncSoon,
+    onRemoved: dropInlinePhoto,
+  });
+
+  const picked = async (kind: AddKind, file: File) => {
+    const added = await attachments.add(file);
+    if (!added || kind !== 'inlinePhoto' || !editor || !isImageType(added.mimeType)) return;
+    const reference = attachmentSrc(added.id);
+    editor
+      .chain()
+      .focus()
+      .insertContent({
+        type: 'image',
+        attrs: { src: reference, title: reference, alt: added.originalFilename },
+      })
+      .run();
+  };
+
+  const viewed = viewing ? (attachments.items.find((item) => item.id === viewing) ?? null) : null;
+
   const trash = async () => {
     setConfirmTrash(false);
     if (!(await autosaveRef.current?.flush())) return;
@@ -163,51 +251,77 @@ export function EntryEditor({ db, syncSoon, entryId, initial }: Props) {
 
   return (
     <article className="flex min-h-dvh flex-1 flex-col lg:min-h-0">
-      <header className={`${glassPanel} sticky top-0 z-10 flex flex-col border-x-0 border-t-0`}>
-        <div className="flex min-h-14 items-center gap-1 px-2">
+      {/* Floating chrome: a rounded glass capsule over the page, never a full-width bar.
+          Sized by the editor pane (container query), not the window: one row when
+          the pane is wide, actions over format tools when it is narrow. */}
+      <header className="@container pointer-events-none sticky top-0 z-10 px-3 pt-3">
+        <div
+          className={`${glassPanel} pointer-events-auto mx-auto flex w-full max-w-4xl flex-wrap items-center gap-x-1 rounded-[26px] p-1.5 shadow-lg shadow-text/5 @3xl:flex-nowrap @3xl:rounded-full`}
+        >
           <AppLink
             href={paths.journal}
             aria-label={t('editor.close')}
             title={t('editor.close')}
-            className="flex size-11 items-center justify-center rounded-full text-text hover:bg-secondary lg:hidden"
+            className="flex size-10 shrink-0 items-center justify-center rounded-full text-text hover:bg-secondary lg:hidden"
           >
             <Check size={22} aria-hidden />
           </AppLink>
+          {editor && !readOnly ? (
+            <EditorToolbar
+              editor={editor}
+              className="order-last basis-full border-t border-glass-edge pt-1.5 @3xl:order-none @3xl:basis-auto @3xl:flex-1 @3xl:border-t-0 @3xl:pt-0"
+            />
+          ) : null}
           <p
             role="status"
-            className={`flex-1 truncate px-2 font-body text-sm ${status === 'failed' ? 'text-danger' : 'text-muted'}`}
+            className={`min-w-0 flex-1 truncate px-2 font-body text-xs @3xl:max-w-40 @3xl:flex-none @3xl:text-right ${
+              status === 'failed' ? 'text-danger' : 'text-muted'
+            }`}
           >
             {status === 'idle' ? '' : t(`editor.status.${status}`)}
           </p>
-          {isCreated && !readOnly ? (
-            <>
+          {!readOnly ? (
+            <div className="flex shrink-0 items-center gap-0.5">
               <button
                 type="button"
-                aria-pressed={favorite}
-                aria-label={t(favorite ? 'editor.unfavorite' : 'editor.favorite')}
-                title={t(favorite ? 'editor.unfavorite' : 'editor.favorite')}
-                onClick={toggleFavorite}
-                className="flex size-11 cursor-pointer items-center justify-center rounded-full text-accent hover:bg-secondary"
+                title={t('attachments.addTitle')}
+                aria-label={t('attachments.addTitle')}
+                onClick={() => setAddOpen(true)}
+                className="mr-1 flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-accent pl-2.5 pr-3.5 font-label text-sm text-on-accent hover:opacity-90"
               >
-                <Star
-                  size={22}
-                  aria-hidden
-                  className={favorite ? 'fill-accent' : 'fill-transparent'}
-                />
+                <Plus size={18} aria-hidden />
+                {t('web.add')}
               </button>
-              <button
-                type="button"
-                aria-label={t('editor.moveToTrash')}
-                title={t('editor.moveToTrash')}
-                onClick={() => setConfirmTrash(true)}
-                className="flex size-11 cursor-pointer items-center justify-center rounded-full text-text hover:bg-secondary"
-              >
-                <Trash2 size={22} aria-hidden />
-              </button>
-            </>
+              {isCreated ? (
+                <>
+                  <button
+                    type="button"
+                    aria-pressed={favorite}
+                    aria-label={t(favorite ? 'editor.unfavorite' : 'editor.favorite')}
+                    title={t(favorite ? 'editor.unfavorite' : 'editor.favorite')}
+                    onClick={toggleFavorite}
+                    className="flex size-10 cursor-pointer items-center justify-center rounded-full text-accent hover:bg-secondary"
+                  >
+                    <Star
+                      size={20}
+                      aria-hidden
+                      className={favorite ? 'fill-accent' : 'fill-transparent'}
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={t('editor.moveToTrash')}
+                    title={t('editor.moveToTrash')}
+                    onClick={() => setConfirmTrash(true)}
+                    className="flex size-10 cursor-pointer items-center justify-center rounded-full text-text hover:bg-secondary"
+                  >
+                    <Trash2 size={20} aria-hidden />
+                  </button>
+                </>
+              ) : null}
+            </div>
           ) : null}
         </div>
-        {editor && !readOnly ? <EditorToolbar editor={editor} /> : null}
       </header>
 
       <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-5 pb-16 pt-4">
@@ -232,6 +346,12 @@ export function EntryEditor({ db, syncSoon, entryId, initial }: Props) {
           aria-label={t('editor.titlePlaceholder')}
           className="mb-2 w-full bg-transparent font-title text-[32px] text-text outline-none placeholder:text-muted"
         />
+        <AttachmentStrip
+          attachments={attachments}
+          files={files}
+          onOpenPhoto={(id) => setViewing(id)}
+          onRemove={readOnly ? undefined : (item) => setRemoving(item)}
+        />
         <EditorContent
           editor={editor}
           className={`flex-1 font-body text-text ${FONT_SIZE[fontSize]}`}
@@ -239,6 +359,34 @@ export function EntryEditor({ db, syncSoon, entryId, initial }: Props) {
         {editor && !readOnly ? <SelectionBubble editor={editor} /> : null}
       </div>
 
+      <AddDialog
+        open={addOpen}
+        busy={attachments.busy}
+        onClose={() => setAddOpen(false)}
+        onPicked={(kind, file) => void picked(kind, file)}
+      />
+      <PhotoViewer
+        item={removing ? null : viewed}
+        files={files}
+        readOnly={readOnly}
+        onDownload={(item) => void attachments.download(item)}
+        onRemove={(item) => setRemoving(item)}
+        onClose={() => setViewing(null)}
+      />
+      <ConfirmDialog
+        open={removing !== null}
+        title={t('attachments.removeConfirmTitle')}
+        body={t('attachments.removeConfirmBody')}
+        confirmLabel={t('attachments.removeConfirm')}
+        danger
+        onConfirm={() => {
+          const item = removing;
+          setRemoving(null);
+          setViewing(null);
+          if (item) void attachments.remove(item);
+        }}
+        onCancel={() => setRemoving(null)}
+      />
       <ConfirmDialog
         open={confirmTrash}
         title={t('web.trashConfirm.title')}

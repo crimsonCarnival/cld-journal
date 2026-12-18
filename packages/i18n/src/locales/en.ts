@@ -240,6 +240,7 @@ export const en = {
     close: 'Close',
     showInText: 'Show in text',
     downloading: 'Downloading…',
+    download: 'Download',
     notHere: 'Not on this device yet',
   },
   syncIssues: {
@@ -418,8 +419,17 @@ export const en = {
   },
   web: {
     opening: 'Opening your journal…',
-    photoOnPhone: 'Photo — open this entry on your phone to see it',
-    linkPrompt: 'Link address (https://…)',
+    add: 'Add',
+    openPhoto: 'Open photo',
+    link: {
+      addTitle: 'Add a link',
+      editTitle: 'Edit link',
+      label: 'Address',
+      placeholder: 'example.com',
+      save: 'Save',
+      remove: 'Remove link',
+      invalid: 'Use a web address (https://…) or an email link (mailto:…).',
+    },
     trashConfirm: {
       title: 'Move to trash?',
       body: 'You can restore it from Trash in the app on your phone.',

@@ -8,7 +8,7 @@ Design: [ADR 0003](adr/0003-web-client.md) and the
 | W0    | `packages/data`: storage and sync moved out of `mobile/` (move-only)                                                                                           | Done                   |
 | W1    | Next.js app, tokens/fonts/i18n, CSP, auth + email callback, SQLite in OPFS + tab lock, sync, home, journal list, editor (create/edit/trash/favorite), settings | Done, local stack only |
 | W2    | Calendar, search, tags, filters, trash screen, mood/emotions, mood history, sync issues                                                                        | Next                   |
-| W3    | Attachments and photo viewer, export, delete account                                                                                                           |                        |
+| W3    | Attachments and photo viewer, export, delete account                                                                                                           | Attachments done       |
 | W4    | Deployment (Vercel), hosted redirect URLs, service worker for offline reload, Playwright in CI                                                                 |                        |
 
 ## Reused without backend changes
@@ -21,3 +21,23 @@ Design: [ADR 0003](adr/0003-web-client.md) and the
   as mobile (SYNCHRONIZATION.md), running in a browser worker
   (`@sqlite.org/sqlite-wasm`, OPFS).
 - **Rich text**: Tiptap with the same allowlist and JSON (ADR 0001, 0002).
+
+## Attachments on web (W3, first part)
+
+- **Files** live in OPFS at `attachments/<userId>/<attachmentId><ext>`, next to
+  the database's own pool folder (`web/src/storage/attachment-files.ts`).
+  Explicit sign-out deletes the folder before the session ends; a stray file
+  left by a crash is swept when the account opens.
+- **Upload and deletion** use the shared queue (`uploadPending`,
+  `deleteRemoved`) through a browser `FileApi` (`web/src/data/supabase-file-api.ts`).
+- **Metadata**: JPEG, PNG and WebP go through `stripImageMetadata` before they
+  are stored; a photo that cannot be cleaned is refused. HEIC is refused,
+  because browsers cannot convert it.
+- **Display**: photos are shown only from local copies through `blob:` URLs
+  (`web/src/data/local-files.ts`). A file added on another device is downloaded
+  on first view. The inline photo node view never sets any other `src`.
+- **UI**: the toolbar's Add button opens "Photo in the text", "Add photo" and
+  "Add a file". Files show as thumbnails under the title; photos open in a
+  viewer with Download and Remove. Removing a file drops its inline photos.
+- Not done yet: a "has files" filter (W2 filters) and delete forever from
+  the trash screen (W2).

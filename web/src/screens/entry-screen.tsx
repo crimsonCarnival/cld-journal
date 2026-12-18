@@ -57,5 +57,13 @@ export function EntryScreen({ id }: { id: string | null }) {
       </Screen>
     );
   }
-  return <EntryEditor db={data.db} syncSoon={data.syncSoon} entryId={entryId} initial={entry} />;
+  return (
+    <EntryEditor
+      db={data.db}
+      userId={data.userId}
+      syncSoon={data.syncSoon}
+      entryId={entryId}
+      initial={entry}
+    />
+  );
 }
