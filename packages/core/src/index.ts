@@ -8,3 +8,4 @@ export * from './sync';
 export * from './tags';
 export * from './image-metadata';
 export * from './export';
+export * from './lock-policy';

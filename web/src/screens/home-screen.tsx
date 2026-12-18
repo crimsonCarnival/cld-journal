@@ -14,6 +14,7 @@ import { Screen, SectionTitle } from '@/components/screen';
 import { useData } from '@/data/data-provider';
 import { useReloadKey } from '@/data/use-reload-key';
 import { deviceTimeZone } from '@/lib/format';
+import { afterPendingSaves } from '@/data/pending-saves';
 
 const RECENT = 5;
 
@@ -30,6 +31,8 @@ export function HomeScreen() {
     if (!data) return;
     let cancelled = false;
     void (async () => {
+      // Returning from the editor: let its last save land before reading.
+      await afterPendingSaves().catch(() => undefined);
       const [today, latest] = await Promise.all([
         listEntries(data.db, { fromDate: todayDate, toDate: todayDate, limit: 50 }),
         // Over-fetch so that today's entries can be left out.

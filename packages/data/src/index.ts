@@ -21,6 +21,7 @@ export * from './sync/supabase-sync-api';
 export * from './sync/sync-engine';
 export * from './sync/sync-status';
 export * from './sync/syncer';
+export * from './auth/account-deletion';
 export * from './auth/auth-errors';
 export * from './auth/auth-forms';
 export * from './auth/email-cooldown';

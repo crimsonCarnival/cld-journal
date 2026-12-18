@@ -4,10 +4,19 @@ import { usePathname } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 
 import { EmptyState, Screen } from '@/components/screen';
+import { CalendarScreen } from '@/screens/calendar-screen';
+import { DeleteAccountScreen } from '@/screens/delete-account-screen';
 import { EntryScreen } from '@/screens/entry-screen';
+import { ExportScreen } from '@/screens/export-screen';
 import { HomeScreen } from '@/screens/home-screen';
 import { JournalScreen } from '@/screens/journal-screen';
+import { LockSettingsScreen } from '@/screens/lock-settings-screen';
+import { MoodHistoryScreen } from '@/screens/mood-history-screen';
+import { SearchScreen } from '@/screens/search-screen';
 import { SettingsScreen } from '@/screens/settings-screen';
+import { SyncIssuesScreen } from '@/screens/sync-issues-screen';
+import { TagsScreen } from '@/screens/tags-screen';
+import { TrashScreen } from '@/screens/trash-screen';
 
 import { parseRoute } from './routes';
 
@@ -20,21 +29,29 @@ export function AppScreens() {
       return <HomeScreen />;
     case 'journal':
       return <JournalScreen />;
+    case 'calendar':
+      return <CalendarScreen />;
+    case 'search':
+      return <SearchScreen />;
     case 'settings':
       return <SettingsScreen />;
+    case 'tags':
+      return <TagsScreen />;
+    case 'trash':
+      return <TrashScreen />;
+    case 'mood-history':
+      return <MoodHistoryScreen />;
+    case 'sync-issues':
+      return <SyncIssuesScreen />;
+    case 'export':
+      return <ExportScreen />;
+    case 'delete-account':
+      return <DeleteAccountScreen />;
+    case 'lock':
+      return <LockSettingsScreen />;
     case 'entry':
-      // Wide windows keep the list beside the editor; narrow ones give the
-      // editor the whole screen.
-      return (
-        <div className="flex flex-1 lg:grid lg:h-dvh lg:grid-cols-[minmax(320px,420px)_1fr]">
-          <div className="hidden lg:block lg:overflow-y-auto">
-            <JournalScreen />
-          </div>
-          <div className="flex flex-1 flex-col lg:overflow-y-auto">
-            <EntryScreen key={route.id ?? 'new'} id={route.id} />
-          </div>
-        </div>
-      );
+      // The editor is its own view at every width, never beside the list.
+      return <EntryScreen key={route.id ?? 'new'} id={route.id} />;
     case 'not-found':
       return (
         <Screen>

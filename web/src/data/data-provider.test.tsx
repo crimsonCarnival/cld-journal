@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type * as JournalData from '@journal/data';
 import { enqueue, migrate, rowKey, unsyncedCount, type SqlDb } from '@journal/data';
 import { openTestDb } from '@journal/data/test-db';
 import { act, cleanup, render, waitFor } from '@testing-library/react';
@@ -12,14 +13,25 @@ const mocks = vi.hoisted(() => ({
   raw: new Map<string, SqlDb>(),
   closed: [] as string[],
   deleteUserDb: vi.fn(() => Promise.resolve()),
+  deleteAccountFiles: vi.fn(() => Promise.resolve()),
   signOut: vi.fn(() => Promise.resolve({ error: null })),
   loseLock: () => undefined as void,
   reopenUserDb: vi.fn(() => Promise.resolve()),
   releaseDbWorker: vi.fn(() => undefined),
+  deleteOnServer: vi.fn(() => Promise.resolve('deleted')),
+}));
+
+vi.mock('@journal/data', async (original) => ({
+  ...(await original<typeof JournalData>()),
+  deleteAccountOnServer: mocks.deleteOnServer,
 }));
 
 vi.mock('@/auth/auth-provider', () => ({
   useAuth: () => ({ ready: true, session: mocks.session }),
+}));
+vi.mock('@/storage/attachment-files', () => ({
+  deleteAccountFiles: mocks.deleteAccountFiles,
+  sweepLocalFiles: () => Promise.resolve(),
 }));
 vi.mock('@/storage/opfs-support', () => ({ hasOpfs: () => true }));
 vi.mock('@/storage/tab-lock', () => ({
@@ -56,8 +68,10 @@ vi.mock('@/storage/user-db', () => ({
   releaseDbWorker: mocks.releaseDbWorker,
 }));
 
-const { DataProvider, signOutAndWipe, useData } = await import('./data-provider');
+const { DataProvider, deleteAccountAndWipe, signOutAndWipe, useData } =
+  await import('./data-provider');
 const { trackSave } = await import('./pending-saves');
+const { isLockOn, setPasscode } = await import('@/lock/lock-store');
 
 let seen: ReturnType<typeof useData>[] = [];
 function Probe() {
@@ -79,9 +93,12 @@ beforeEach(() => {
   mocks.raw.clear();
   mocks.closed = [];
   mocks.deleteUserDb.mockClear();
+  mocks.deleteAccountFiles.mockClear();
   mocks.signOut.mockClear();
   mocks.reopenUserDb.mockClear();
   mocks.releaseDbWorker.mockClear();
+  mocks.deleteOnServer.mockReset();
+  mocks.deleteOnServer.mockResolvedValue('deleted');
   Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
 });
 afterEach(cleanup);
@@ -126,6 +143,27 @@ describe('DataProvider', () => {
     await act(() => signOutAndWipe(latest()!));
     expect(mocks.signOut).toHaveBeenCalledWith({ scope: 'local' });
     expect(mocks.deleteUserDb).toHaveBeenCalledWith(A);
+    expect(mocks.deleteAccountFiles).toHaveBeenCalledWith(A);
+  });
+
+  it('signOutAndWipe deletes the attachment files before ending the session', async () => {
+    session(A);
+    render(tree());
+    await waitFor(() => expect(latest()?.userId).toBe(A));
+    await act(() => signOutAndWipe(latest()!));
+    expect(mocks.deleteAccountFiles.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.signOut.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it('signOutAndWipe keeps the session when the files cannot be deleted', async () => {
+    session(A);
+    render(tree());
+    await waitFor(() => expect(latest()?.userId).toBe(A));
+    mocks.deleteAccountFiles.mockRejectedValueOnce(new Error('NoModificationAllowedError'));
+    await expect(signOutAndWipe(latest()!)).rejects.toThrow();
+    expect(mocks.signOut).not.toHaveBeenCalled();
+    expect(mocks.reopenUserDb).toHaveBeenCalledWith(A, expect.anything());
   });
 
   it('signOutAndWipe deletes the database before ending the session', async () => {
@@ -158,6 +196,60 @@ describe('DataProvider', () => {
     mocks.deleteUserDb.mockRejectedValueOnce(new Error('SQLite error: unknown'));
     await expect(signOutAndWipe(data)).rejects.toThrow();
     expect(mocks.reopenUserDb).toHaveBeenCalledWith(A, data.db);
+  });
+
+  it('deleteAccountAndWipe wipes this browser before ending the session, once the server deleted the account', async () => {
+    session(A);
+    render(tree());
+    await waitFor(() => expect(latest()?.userId).toBe(A));
+    const outcome = await act(() => deleteAccountAndWipe(latest()!, 'a@example.test', 'pw'));
+    expect(outcome).toBe('deleted');
+    expect(mocks.deleteOnServer).toHaveBeenCalledWith(
+      expect.anything(),
+      { id: A, email: 'a@example.test' },
+      'pw',
+    );
+    expect(mocks.closed).toContain(A);
+    expect(mocks.deleteUserDb).toHaveBeenCalledWith(A);
+    expect(mocks.deleteAccountFiles).toHaveBeenCalledWith(A);
+    expect(mocks.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(mocks.deleteAccountFiles.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.signOut.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it('deleteAccountAndWipe touches nothing in this browser when the server did not delete', async () => {
+    session(A);
+    render(tree());
+    await waitFor(() => expect(latest()?.userId).toBe(A));
+    mocks.deleteOnServer.mockResolvedValueOnce('wrongPassword');
+    expect(await deleteAccountAndWipe(latest()!, 'a@example.test', 'nope')).toBe('wrongPassword');
+    expect(mocks.closed).toEqual([]);
+    expect(mocks.deleteUserDb).not.toHaveBeenCalled();
+    expect(mocks.deleteAccountFiles).not.toHaveBeenCalled();
+    expect(mocks.signOut).not.toHaveBeenCalled();
+  });
+
+  it('deleteAccountAndWipe still ends the session when a local delete fails', async () => {
+    // The account is gone: a leftover file must not keep the user signed in.
+    session(A);
+    render(tree());
+    await waitFor(() => expect(latest()?.userId).toBe(A));
+    mocks.deleteUserDb.mockRejectedValueOnce(new Error('SQLite error: unknown'));
+    mocks.deleteAccountFiles.mockRejectedValueOnce(new Error('NoModificationAllowedError'));
+    expect(await deleteAccountAndWipe(latest()!, 'a@example.test', 'pw')).toBe('deleted');
+    expect(mocks.signOut).toHaveBeenCalledWith({ scope: 'local' });
+  });
+
+  it('deleteAccountAndWipe forgets the journal lock of the deleted account', async () => {
+    session(A);
+    render(tree());
+    await waitFor(() => expect(latest()?.userId).toBe(A));
+    await setPasscode(localStorage, A, '2468');
+    await setPasscode(localStorage, B, '2468');
+    await act(() => deleteAccountAndWipe(latest()!, 'a@example.test', 'pw'));
+    expect(isLockOn(localStorage, A)).toBe(false);
+    expect(isLockOn(localStorage, B)).toBe(true);
   });
 
   it('on takeover, lets pending saves finish, then closes and frees the files', async () => {

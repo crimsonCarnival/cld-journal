@@ -2,11 +2,14 @@
 
 import {
   createSyncer,
+  deleteAccountOnServer,
   nextAttemptAt,
   readPreferences,
-  withRetry,
+  referencedLocalNames,
   useSyncStatus,
+  withRetry,
   writePreferences,
+  type DeleteOutcome,
   type SqlDb,
 } from '@journal/data';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
@@ -15,8 +18,10 @@ import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '@/auth/auth-provider';
 import { OtherTabScreen } from '@/components/other-tab-screen';
+import { forgetLock } from '@/lock/lock-store';
 import { StatusScreen } from '@/components/status-screen';
 import { UnsupportedBrowser } from '@/components/unsupported-browser';
+import { deleteAccountFiles, sweepLocalFiles } from '@/storage/attachment-files';
 import { hasOpfs } from '@/storage/opfs-support';
 import { acquireTabLock } from '@/storage/tab-lock';
 import { deleteUserDb, openUserDb, releaseDbWorker, reopenUserDb } from '@/storage/user-db';
@@ -25,6 +30,7 @@ import { getSupabase } from '@/supabase/browser-client';
 
 import { afterPendingSaves } from './pending-saves';
 import { webSyncApi } from './supabase-apis';
+import { supabaseFileApi } from './supabase-file-api';
 import { bindSyncTriggers } from './sync-triggers';
 
 export type Data = {
@@ -138,6 +144,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         createSyncer({
           db: opened,
           api: webSyncApi(),
+          files: supabaseFileApi(userId),
           afterSync: async () => {
             usePreferences.getState().hydrate(await readPreferences(opened, userId));
           },
@@ -151,6 +158,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
         clearTimeout(debounce);
         debounce = setTimeout(() => void syncNow(), 2_000);
       };
+
+      // Before any screen can add a file: tidy copies left by a crash or a
+      // removal. Never fatal; a stray file only costs space.
+      try {
+        await sweepLocalFiles(userId, await referencedLocalNames(opened));
+      } catch {
+        // Ignored on purpose; the next open tries again.
+      }
 
       usePreferences.getState().hydrate(await readPreferences(opened, userId));
       usePreferences.getState().setPersist((patch) => {
@@ -214,6 +229,7 @@ export async function signOutAndWipe({ db, userId }: Data): Promise<void> {
   await db.close().catch(() => undefined);
   try {
     await deleteUserDb(userId);
+    await deleteAccountFiles(userId);
     // scope 'local': sign out this browser only, not the user's other devices.
     const { error } = await getSupabase().auth.signOut({ scope: 'local' });
     if (error) throw error;
@@ -223,4 +239,32 @@ export async function signOutAndWipe({ db, userId }: Data): Promise<void> {
     await reopenUserDb(userId, db).catch(() => undefined);
     throw error;
   }
+}
+
+/**
+ * Deletes the account for good (deleteAccountOnServer), then wipes this
+ * browser. Nothing local is touched unless the server deleted the account,
+ * so any other outcome leaves a working account. After that, local failures
+ * only leave leftovers: the session still ends, since the account is gone.
+ */
+export async function deleteAccountAndWipe(
+  { db, userId }: Data,
+  email: string,
+  password: string,
+): Promise<DeleteOutcome> {
+  const supabase = getSupabase();
+  const outcome = await deleteAccountOnServer(supabase, { id: userId, email }, password);
+  if (outcome !== 'deleted') return outcome;
+
+  await db.close().catch(() => undefined);
+  // Before ending the session, for the reason given in signOutAndWipe.
+  await deleteUserDb(userId).catch(() => undefined);
+  await deleteAccountFiles(userId).catch(() => undefined);
+  try {
+    forgetLock(localStorage, userId);
+  } catch {
+    // Storage blocked: nothing was stored either.
+  }
+  await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
+  return 'deleted';
 }

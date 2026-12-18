@@ -88,6 +88,23 @@ handover, storage folder isolation, and server-controlled columns.
   provides; for custom builds the `expo-local-authentication` config plugin
   in `app.json` sets it. Any error from the authentication call other than
   a missing native module keeps the app locked.
+- **Journal lock on web** (`web/src/lock/`). Optional and per browser and
+  account (localStorage), like mobile's: on page load and after 30 seconds
+  with the tab hidden (`shouldLockOnResume`, shared in `@journal/core`), an
+  opaque cover hides the app, which is `inert` and `aria-hidden` behind it;
+  a hidden tab is covered too. It opens with the user's own passcode (4+
+  characters; stored only as a salted PBKDF2-HMAC-SHA512 hash, 210,000
+  iterations), or with fingerprint/face through WebAuthn on the computer's
+  own authenticator (Windows Hello, Touch ID; `userVerification:
+'required'`, and the UV flag is checked). After 5 wrong passcodes every
+  attempt is refused for 30 seconds, doubling up to 15 minutes. A forgotten
+  passcode is reset with the account password, checked by Supabase.
+  Turning the lock off needs the passcode. It is a UI gate only, weaker
+  than mobile's: anyone at the computer can open devtools and read the OPFS
+  copy, remove the lock record, or skip the assertion check, whose
+  signature is not verified for that reason. It keeps out someone glancing
+  at an unattended screen, not someone with time at the keyboard. Deleting
+  the account forgets the lock.
 - **Encrypted SQLite: evaluated, not adopted yet.** SQLCipher through the
   expo-sqlite `useSQLCipher` config plugin works only in a development or
   production build, not in Expo Go, which is how this app is tested today. It
@@ -99,8 +116,15 @@ handover, storage folder isolation, and server-controlled columns.
   emotions, tags, attachment metadata), `journal.md` and copies of
   attachments stored on this device into a folder the user picks. The screen
   warns that the files are not encrypted. Import is not implemented, so the
-  app never calls an export a backup.
-- **Account deletion** (`services/account-deletion.ts`, migration
+  app never calls an export a backup. The web client builds the same files
+  into one zip in memory and hands it to the browser's download
+  (`web/src/screens/export-screen.tsx`); nothing is uploaded. That zip is
+  always encrypted with a password the user types twice (AES-256, WinZip
+  AE-2; never the legacy ZipCrypto, which a known-plaintext attack breaks).
+  Entry names stay readable, as in any zip, but reveal only attachment ids.
+  A forgotten password cannot be recovered.
+- **Account deletion** (`deleteAccountOnServer` in
+  `packages/data/src/auth/account-deletion.ts`, shared by both apps; migration
   `20261216140629_delete_account`). The user re-enters their password; the
   app deletes every object in the user's storage folder through the Storage
   API (SQL cannot delete `storage.objects`), then calls
@@ -111,7 +135,9 @@ handover, storage folder isolation, and server-controlled columns.
   key is needed anywhere. Access tokens already issued stay valid until they
   expire (at most an hour) but the rows they could reach are gone; other
   devices cannot refresh and keep their local cache until signed out (see
-  "Leftover local caches").
+  "Leftover local caches"). Only after the server deleted the account does
+  the deleting device wipe its own copy (mobile: database, files, app lock;
+  web: OPFS database and files), then end the session.
 
 ## Known gaps / later milestones
 

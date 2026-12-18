@@ -7,8 +7,10 @@ const credentials = () => {
   return { email, password };
 };
 
-export async function signIn(context: BrowserContext): Promise<Page> {
-  const { email, password } = credentials();
+export async function signIn(
+  context: BrowserContext,
+  { email, password } = credentials(),
+): Promise<Page> {
   const page = await context.newPage();
   await page.goto('/sign-in');
   await page.getByLabel('Email').fill(email);
@@ -19,6 +21,6 @@ export async function signIn(context: BrowserContext): Promise<Page> {
 }
 
 /** In-app navigation (works offline): no server round trip. */
-export async function openTab(page: Page, name: 'Journal' | 'Settings') {
+export async function openTab(page: Page, name: 'Journal' | 'Calendar' | 'Search' | 'Settings') {
   await page.getByRole('navigation').getByRole('link', { name }).first().click();
 }

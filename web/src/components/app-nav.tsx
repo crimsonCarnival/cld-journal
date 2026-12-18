@@ -1,6 +1,6 @@
 'use client';
 
-import { BookOpen, House, Settings, type LucideIcon } from 'lucide-react';
+import { BookOpen, CalendarDays, House, Search, Settings, type LucideIcon } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 
@@ -11,16 +11,23 @@ import { glassPanel } from './glass';
 
 type Item = {
   href: string;
-  label: 'tabs.home' | 'tabs.journal' | 'tabs.settings';
+  label: 'tabs.home' | 'tabs.journal' | 'tabs.calendar' | 'tabs.search' | 'tabs.settings';
   icon: LucideIcon;
   screens: Route['screen'][];
 };
 
-// Same items, labels and icons as mobile's tabs. Calendar and Search are W2.
+// Same items, labels and icons as mobile's tabs.
 const ITEMS: Item[] = [
   { href: paths.home, label: 'tabs.home', icon: House, screens: ['home'] },
   { href: paths.journal, label: 'tabs.journal', icon: BookOpen, screens: ['journal', 'entry'] },
-  { href: paths.settings, label: 'tabs.settings', icon: Settings, screens: ['settings'] },
+  { href: paths.calendar, label: 'tabs.calendar', icon: CalendarDays, screens: ['calendar'] },
+  { href: paths.search, label: 'tabs.search', icon: Search, screens: ['search'] },
+  {
+    href: paths.settings,
+    label: 'tabs.settings',
+    icon: Settings,
+    screens: ['settings', 'tags', 'trash', 'mood-history', 'sync-issues'],
+  },
 ];
 
 function NavItems({ layout }: { layout: 'sidebar' | 'tabs' }) {

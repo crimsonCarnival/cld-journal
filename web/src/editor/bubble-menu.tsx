@@ -33,7 +33,10 @@ export function SelectionBubble({ editor }: { editor: Editor }) {
     },
   ];
   return (
-    <BubbleMenu editor={editor} className={`${glassPanel} flex gap-1 rounded-2xl p-1`}>
+    <BubbleMenu
+      editor={editor}
+      className={`${glassPanel} flex gap-0.5 rounded-full p-1 shadow-lg shadow-text/5`}
+    >
       {items.map((item) => (
         <button
           key={item.mark}
