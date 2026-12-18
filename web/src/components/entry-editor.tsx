@@ -250,7 +250,7 @@ export function EntryEditor({ db, userId, syncSoon, entryId, initial }: Props) {
   };
 
   return (
-    <article className="flex min-h-dvh flex-1 flex-col lg:min-h-0">
+    <article className="flex min-h-dvh flex-1 flex-col">
       {/* Floating chrome: a rounded glass capsule over the page, never a full-width bar.
           Sized by the editor pane (container query), not the window: one row when
           the pane is wide, actions over format tools when it is narrow. */}
@@ -262,7 +262,7 @@ export function EntryEditor({ db, userId, syncSoon, entryId, initial }: Props) {
             href={paths.journal}
             aria-label={t('editor.close')}
             title={t('editor.close')}
-            className="flex size-10 shrink-0 items-center justify-center rounded-full text-text hover:bg-secondary lg:hidden"
+            className="flex size-10 shrink-0 items-center justify-center rounded-full text-text hover:bg-secondary"
           >
             <Check size={22} aria-hidden />
           </AppLink>

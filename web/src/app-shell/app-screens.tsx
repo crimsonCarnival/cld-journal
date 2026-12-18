@@ -23,18 +23,8 @@ export function AppScreens() {
     case 'settings':
       return <SettingsScreen />;
     case 'entry':
-      // Wide windows keep the list beside the editor; narrow ones give the
-      // editor the whole screen.
-      return (
-        <div className="flex flex-1 lg:grid lg:h-dvh lg:grid-cols-[minmax(320px,420px)_1fr]">
-          <div className="hidden lg:block lg:overflow-y-auto">
-            <JournalScreen />
-          </div>
-          <div className="flex flex-1 flex-col lg:overflow-y-auto">
-            <EntryScreen key={route.id ?? 'new'} id={route.id} />
-          </div>
-        </div>
-      );
+      // The editor is its own view at every width, never beside the list.
+      return <EntryScreen key={route.id ?? 'new'} id={route.id} />;
     case 'not-found':
       return (
         <Screen>
