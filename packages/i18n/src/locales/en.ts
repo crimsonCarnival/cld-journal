@@ -448,8 +448,15 @@ export const en = {
     },
     openFailed: 'Your journal could not be opened in this browser. Reload the page to try again.',
     export: {
+      password: 'Password for the zip',
+      passwordHint: 'At least 8 characters. You need it to open the export.',
+      confirmPassword: 'Repeat the password',
+      tooShort: 'Use at least 8 characters.',
+      mismatch: 'The passwords do not match.',
       warning:
-        'The exported zip file is not encrypted. Anyone who can open it can read your journal.',
+        'The zip is encrypted with this password. If you forget it, the export cannot be opened; nobody can recover it.',
+      openWith:
+        'Open it with 7-Zip, Keka or The Unarchiver. The unzip built into Windows and macOS cannot open encrypted zips.',
       download: 'Download the export',
       failed: 'The export could not be made. Try again.',
     },

@@ -48,9 +48,12 @@ Design: [ADR 0003](adr/0003-web-client.md) and the
   "Privacy and data" section in Settings (mobile's, without the app lock).
 - **Export** is one zip download, `journal-export-YYYY-MM-DD.zip`, holding
   mobile's layout: `journal.json`, `journal.md` and
-  `files/<attachmentId><ext>`. Built in memory with `fflate`
-  (`web/src/settings/export-zip.ts`); files this browser never downloaded
-  are left out and counted, as on mobile.
+  `files/<attachmentId><ext>`. The user picks a password (8+ characters,
+  typed twice) and every entry is AES-256 encrypted with `@zip.js/zip.js`
+  (`web/src/settings/export-zip.ts`), built in memory. Windows Explorer and
+  macOS Finder cannot open AES zips; the screen points to 7-Zip, Keka or
+  The Unarchiver. Files this browser never downloaded are left out and
+  counted, as on mobile.
 - **Delete account** shares the server steps with mobile
   (`deleteAccountOnServer` in `@journal/data`). Only once the account is
   deleted does `deleteAccountAndWipe` remove this browser's database and

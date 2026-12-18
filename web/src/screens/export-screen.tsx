@@ -2,27 +2,37 @@
 
 import { buildExport, exportMarkdown, MOOD_KEYS, type MoodLevel } from '@journal/core';
 import { collectExport, localNamesById } from '@journal/data';
-import { Download, LoaderCircle } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { PrimaryButton, TextField } from '@/components/form';
 import { SubScreen } from '@/components/screen';
 import { useData } from '@/data/data-provider';
 import { saveToComputer } from '@/data/local-files';
 import { buildExportZip } from '@/settings/export-zip';
 import { readLocalFile } from '@/storage/attachment-files';
 
+const MIN_PASSWORD = 8;
+
 type Result = { entries: number; skipped: number } | 'failed' | null;
 
-/** Mobile's export, as one zip download; nothing is uploaded anywhere. */
+/** Mobile's export, as one encrypted zip download; nothing is uploaded anywhere. */
 export function ExportScreen() {
   const { t, i18n } = useTranslation();
   const data = useData();
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [problem, setProblem] = useState<'tooShort' | 'mismatch' | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result>(null);
 
-  const run = async () => {
+  const run = async (event: FormEvent) => {
+    event.preventDefault();
     if (!data || busy) return;
+    const invalid =
+      password.length < MIN_PASSWORD ? 'tooShort' : password !== confirm ? 'mismatch' : null;
+    setProblem(invalid);
+    if (invalid) return;
     setResult(null);
     setBusy(true);
     try {
@@ -57,9 +67,13 @@ export function ExportScreen() {
           const file = await readLocalFile(data.userId, name);
           return file ? new Uint8Array(await file.arrayBuffer()) : null;
         },
+        password,
       });
-      saveToComputer(new Blob([zip as BlobPart], { type: 'application/zip' }), `${folder}.zip`);
+      saveToComputer(zip, `${folder}.zip`);
       setResult({ entries: journal.entries.length, skipped });
+      // Not kept around once used.
+      setPassword('');
+      setConfirm('');
     } catch {
       // Never log it: the error may carry journal text.
       setResult('failed');
@@ -70,25 +84,33 @@ export function ExportScreen() {
 
   return (
     <SubScreen title={t('exportScreen.title')}>
-      <div className="flex flex-col gap-4 pb-10">
-        <p className="font-body text-base text-text">{t('exportScreen.body')}</p>
-        <p className="font-body text-base text-danger">{t('web.export.warning')}</p>
-        <p className="font-body text-sm text-muted">{t('exportScreen.notBackup')}</p>
-        <button
-          type="button"
-          aria-busy={busy}
-          disabled={!data || busy}
-          onClick={() => void run()}
-          className="flex min-h-14 cursor-pointer items-center justify-center gap-3 rounded-full bg-accent px-6 font-label text-lg text-on-accent hover:opacity-90 disabled:cursor-default disabled:opacity-60"
-        >
-          {busy ? (
-            <LoaderCircle size={22} aria-hidden className="animate-spin" />
-          ) : (
-            <Download size={22} aria-hidden />
-          )}
-          {t(busy ? 'exportScreen.working' : 'web.export.download')}
-        </button>
-        <div aria-live="polite">
+      <form onSubmit={(event) => void run(event)} className="flex flex-col pb-10">
+        <p className="mb-4 font-body text-base text-text">{t('exportScreen.body')}</p>
+        <p className="mb-2 font-body text-base text-danger">{t('web.export.warning')}</p>
+        <p className="mb-2 font-body text-sm text-muted">{t('web.export.openWith')}</p>
+        <p className="mb-6 font-body text-sm text-muted">{t('exportScreen.notBackup')}</p>
+        <TextField
+          label={t('web.export.password')}
+          hint={t('web.export.passwordHint')}
+          error={problem === 'tooShort' ? t('web.export.tooShort') : undefined}
+          type="password"
+          autoComplete="new-password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+        />
+        <TextField
+          label={t('web.export.confirmPassword')}
+          error={problem === 'mismatch' ? t('web.export.mismatch') : undefined}
+          type="password"
+          autoComplete="new-password"
+          value={confirm}
+          onChange={(event) => setConfirm(event.target.value)}
+        />
+        <PrimaryButton
+          label={t(busy ? 'exportScreen.working' : 'web.export.download')}
+          loading={busy || !data}
+        />
+        <div aria-live="polite" className="mt-4">
           {result === 'failed' ? (
             <p className="font-body text-base text-danger">{t('web.export.failed')}</p>
           ) : result ? (
@@ -104,7 +126,7 @@ export function ExportScreen() {
             </>
           ) : null}
         </div>
-      </div>
+      </form>
     </SubScreen>
   );
 }

@@ -2,13 +2,15 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 import { expect, test } from '@playwright/test';
-import { strFromU8, unzipSync } from 'fflate';
+import { TextWriter, Uint8ArrayReader, Uint8ArrayWriter, ZipReader } from '@zip.js/zip.js';
 
 import { openTab, signIn } from './helpers';
 
 const fixture = (name: string) => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url));
 
-test('export downloads a zip with the journal and its files', async ({ browser }) => {
+test('export downloads a password-protected zip with the journal and its files', async ({
+  browser,
+}) => {
   const context = await browser.newContext();
   const page = await signIn(context);
   await page.getByRole('link', { name: 'New entry' }).click();
@@ -27,22 +29,45 @@ test('export downloads a zip with the journal and its files', async ({ browser }
 
   await openTab(page, 'Settings');
   await page.getByRole('link', { name: 'Export journal' }).click();
+  const password = 'export-secret-42';
+  await page.getByLabel('Password for the zip').fill(password);
+  await page.getByLabel('Repeat the password').fill('something else');
+  await page.getByRole('button', { name: 'Download the export' }).click();
+  await expect(page.getByText('The passwords do not match.')).toBeVisible();
+
+  await page.getByLabel('Repeat the password').fill(password);
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download the export' }).click();
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/^journal-export-\d{4}-\d{2}-\d{2}\.zip$/);
   await expect(page.getByText(/^Exported \d+ entr/)).toBeVisible();
 
-  const zip = unzipSync(new Uint8Array(await readFile(await file.path())));
-  const name = (suffix: string) => Object.keys(zip).find((path) => path.endsWith(suffix));
-  const journal = JSON.parse(strFromU8(zip[name('/journal.json')!]!)) as {
-    entries: { title: string | null; attachments: { id: string }[] }[];
+  const reader = new ZipReader(
+    new Uint8ArrayReader(new Uint8Array(await readFile(await file.path()))),
+  );
+  const entries = await reader.getEntries();
+  const find = (suffix: string) => {
+    const found = entries.find((e) => e.filename.endsWith(suffix));
+    if (!found || found.directory) throw new Error(`missing ${suffix}`);
+    expect(found.encrypted).toBe(true);
+    return found;
   };
+  // Without the password the contents stay closed.
+  await expect(find('/journal.json').getData(new TextWriter())).rejects.toThrow();
+  const journal = JSON.parse(
+    await find('/journal.json').getData(new TextWriter(), { password }),
+  ) as { entries: { title: string | null; attachments: { id: string }[] }[] };
   const entry = journal.entries.find((e) => e.title === 'Exported evening');
   expect(entry?.attachments).toHaveLength(1);
-  expect(strFromU8(zip[name('/journal.md')!]!)).toContain('Exported evening');
-  const stored = zip[name(`/files/${entry!.attachments[0]!.id}.txt`)!];
+  expect(await find('/journal.md').getData(new TextWriter(), { password })).toContain(
+    'Exported evening',
+  );
+  const stored = await find(`/files/${entry!.attachments[0]!.id}.txt`).getData(
+    new Uint8ArrayWriter(),
+    { password },
+  );
   expect(stored).toEqual(new Uint8Array(await readFile(fixture('notes.txt'))));
+  await reader.close();
 
   await context.close();
 });

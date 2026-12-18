@@ -31,7 +31,7 @@
     "@tiptap/pm": "3.35.2",
     "@tiptap/react": "3.35.2",
     "@tiptap/starter-kit": "3.35.2",
-    "fflate": "^0.8.4",
+    "@zip.js/zip.js": "2.25.1",
     "i18next": "^27.2.11",
     "lucide-react": "^1.93.0",
     "next": "16.5.2",

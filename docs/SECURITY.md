@@ -101,7 +101,11 @@ handover, storage folder isolation, and server-controlled columns.
   warns that the files are not encrypted. Import is not implemented, so the
   app never calls an export a backup. The web client builds the same files
   into one zip in memory and hands it to the browser's download
-  (`web/src/screens/export-screen.tsx`); nothing is uploaded.
+  (`web/src/screens/export-screen.tsx`); nothing is uploaded. That zip is
+  always encrypted with a password the user types twice (AES-256, WinZip
+  AE-2; never the legacy ZipCrypto, which a known-plaintext attack breaks).
+  Entry names stay readable, as in any zip, but reveal only attachment ids.
+  A forgotten password cannot be recovered.
 - **Account deletion** (`deleteAccountOnServer` in
   `packages/data/src/auth/account-deletion.ts`, shared by both apps; migration
   `20261216140629_delete_account`). The user re-enters their password; the
