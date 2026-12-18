@@ -1,9 +1,8 @@
 # Deployment
 
-Status (2026-12-17): the hosted project has the first five migrations
-(through `20261216035309`); `search_attachment_names` and `delete_account`
-still need `db push`, so account deletion fails on the hosted project until
-then. The web app is deployed on Vercel from `main`.
+Status (2026-12-18): the hosted project has every migration in
+`supabase/migrations/` (through `20261216140629_delete_account`). The web
+app is deployed on Vercel from `main`.
 
 ## Supabase (hosted)
 
