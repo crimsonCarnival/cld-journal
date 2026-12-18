@@ -19,12 +19,21 @@ const mocks = vi.hoisted(() => ({
   reopenUserDb: vi.fn(() => Promise.resolve()),
   releaseDbWorker: vi.fn(() => undefined),
   deleteOnServer: vi.fn(() => Promise.resolve('deleted')),
+  retryDeps: null as { nextAttemptAt: () => Promise<number | null> } | null,
 }));
 
-vi.mock('@journal/data', async (original) => ({
-  ...(await original<typeof JournalData>()),
-  deleteAccountOnServer: mocks.deleteOnServer,
-}));
+vi.mock('@journal/data', async (original) => {
+  const actual = await original<typeof JournalData>();
+  return {
+    ...actual,
+    deleteAccountOnServer: mocks.deleteOnServer,
+    // Records what the provider schedules retries from.
+    withRetry: (...args: Parameters<typeof actual.withRetry>) => {
+      mocks.retryDeps = args[1];
+      return actual.withRetry(...args);
+    },
+  };
+});
 
 vi.mock('@/auth/auth-provider', () => ({
   useAuth: () => ({ ready: true, session: mocks.session }),
@@ -239,6 +248,19 @@ describe('DataProvider', () => {
     mocks.deleteAccountFiles.mockRejectedValueOnce(new Error('NoModificationAllowedError'));
     expect(await deleteAccountAndWipe(latest()!, 'a@example.test', 'pw')).toBe('deleted');
     expect(mocks.signOut).toHaveBeenCalledWith({ scope: 'local' });
+  });
+
+  it('retries when a backed-off file transfer comes due, not only queued changes', async () => {
+    session(A);
+    render(tree());
+    await waitFor(() => expect(latest()?.userId).toBe(A));
+    await mocks.raw
+      .get(A)!
+      .run('INSERT INTO storage_deletions (storage_path, next_attempt_at) VALUES (?, ?)', [
+        `${A}/f/old.jpg`,
+        5000,
+      ]);
+    expect(await mocks.retryDeps!.nextAttemptAt()).toBe(5000);
   });
 
   it('deleteAccountAndWipe forgets the journal lock of the deleted account', async () => {

@@ -3,7 +3,7 @@
 import {
   createSyncer,
   deleteAccountOnServer,
-  nextAttemptAt,
+  nextRetryAt,
   readPreferences,
   referencedLocalNames,
   useSyncStatus,
@@ -150,7 +150,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
           },
           isOffline: () => Promise.resolve(!navigator.onLine),
         }),
-        { nextAttemptAt: () => nextAttemptAt(opened), isOnline: () => navigator.onLine },
+        { nextAttemptAt: () => nextRetryAt(opened), isOnline: () => navigator.onLine },
       );
       cleanups.push(retrying.stop);
       const syncNow = retrying.syncNow;

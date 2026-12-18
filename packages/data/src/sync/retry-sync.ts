@@ -5,7 +5,7 @@ import type { SqlDb } from '../storage/sql';
 type Deps = {
   /**
    * When the earliest backed-off item may be tried again: outbox
-   * nextAttemptAt, and on mobile also file transfers (nextFileAttemptAt).
+   * nextAttemptAt and file transfers (nextFileAttemptAt); nextRetryAt gives both.
    */
   nextAttemptAt: () => Promise<number | null>;
   /** navigator.onLine on web; Expo's network state is async. */
