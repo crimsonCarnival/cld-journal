@@ -41,3 +41,35 @@ jobs:
         run: |
           pnpm db:types
           git diff --exit-code packages/core/src/database.types.ts
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Local stack only — CI never touches the hosted project. The E2E
+      # global setup reads the service-role key from `supabase status`
+      # itself; only the public URL and publishable key reach the build.
+      - run: pnpm exec supabase start
+      - name: Point the web build at the local stack
+        run: |
+          pnpm exec supabase status -o env > "$RUNNER_TEMP/stack.env"
+          value() { grep "^$1=" "$RUNNER_TEMP/stack.env" | cut -d= -f2- | tr -d '"'; }
+          echo "NEXT_PUBLIC_SUPABASE_URL=$(value API_URL)" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(value PUBLISHABLE_KEY)" >> "$GITHUB_ENV"
+          rm "$RUNNER_TEMP/stack.env"
+      - run: pnpm --filter web exec playwright install --with-deps chromium
+      # Builds and starts the production app (playwright.config.ts webServer).
+      - run: pnpm --filter web e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: web/test-results/
+          retention-days: 7

@@ -7,6 +7,8 @@
 | Mobile storage + sync engine      | Vitest + `node:sqlite`       | `mobile/src/**/*.test.ts`     | Active       |
 | Mobile components                 | React Native Testing Library | `mobile/`                     | Milestone 3+ |
 | Mobile E2E                        | Maestro                      | `mobile/.maestro/`            | Milestone 8  |
+| Web unit and components           | Vitest + Testing Library     | `web/src/**/*.test.ts(x)`     | Active       |
+| Web E2E (local stack, CI `e2e`)   | Playwright                   | `web/e2e/`                    | Active       |
 
 ## Current coverage
 
