@@ -130,6 +130,18 @@ export async function fail(
 }
 
 /**
+ * When the op at the head of the queue (the one nextDue looks at) may be
+ * retried, or null when nothing is waiting. Lets a client schedule the next
+ * push instead of waiting for an unrelated trigger.
+ */
+export async function nextAttemptAt(db: SqlDb): Promise<number | null> {
+  const row = await db.first<{ next_attempt_at: number }>(
+    `SELECT next_attempt_at FROM outbox WHERE last_error IS NOT 'rejected' ORDER BY seq LIMIT 1`,
+  );
+  return row?.next_attempt_at ?? null;
+}
+
+/**
  * Changes made on this device that the server does not have yet: queued row
  * changes, files still to upload and stored files still to delete. Sign-out
  * warns with this number, so leaving any of them out would lose data silently.

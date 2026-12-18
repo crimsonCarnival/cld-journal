@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { ack, enqueue, fail, markInFlight, nextDue, unsyncedCount } from './outbox';
+import { ack, enqueue, fail, markInFlight, nextAttemptAt, nextDue, unsyncedCount } from './outbox';
 import { readPreferences, writePreferences } from './preferences';
 import { applyPulledPage, readCursor } from './remote';
 import { migrate, rowKey } from './schema';
@@ -82,6 +82,22 @@ describe('outbox', () => {
     await fail(db, first!, 'retry', Date.now());
     expect(await nextDue(db, Date.now())).toBeNull();
     expect(await unsyncedCount(db)).toBe(2);
+  });
+
+  it('says when the op at the head of the queue may be retried', async () => {
+    expect(await nextAttemptAt(db)).toBeNull();
+    await enqueue(db, 'journal_entries', key, { kind: 'insert', payload: { id: ENTRY } });
+    const now = Date.now();
+    await fail(db, (await nextDue(db, now))!, 'retry', now);
+    const at = await nextAttemptAt(db);
+    expect(at).toBeGreaterThan(now);
+    expect(await nextDue(db, at!)).not.toBeNull();
+  });
+
+  it('has no retry time when only parked ops are left', async () => {
+    await enqueue(db, 'journal_entries', key, { kind: 'insert', payload: {} });
+    await fail(db, (await nextDue(db, Date.now()))!, 'rejected', Date.now());
+    expect(await nextAttemptAt(db)).toBeNull();
   });
 
   it('skips parked (rejected) ops', async () => {

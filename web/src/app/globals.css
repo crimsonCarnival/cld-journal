@@ -1,0 +1,116 @@
+@import 'tailwindcss';
+
+/*
+ * Same class names as mobile (mobile/tailwind.config.js): colors are the
+ * runtime variables from src/theme/tokens-css.ts, so Tailwind's own palette
+ * is dropped. `inline` makes utilities use var(--color-*) directly, and
+ * `reference` stops Tailwind from emitting these names as (self-referencing)
+ * variables of its own.
+ */
+@theme inline reference {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-background: var(--color-background);
+  --color-surface: var(--color-surface);
+  --color-glass: var(--color-glass);
+  --color-glass-edge: var(--color-glass-edge);
+  --color-glow-blue: var(--color-glow-blue);
+  --color-glow-violet: var(--color-glow-violet);
+  --color-secondary: var(--color-secondary);
+  --color-border: var(--color-border);
+  --color-border-strong: var(--color-border-strong);
+  --color-muted: var(--color-muted);
+  --color-text: var(--color-text);
+  --color-accent: var(--color-accent);
+  --color-on-accent: var(--color-on-accent);
+  --color-danger: var(--color-danger);
+
+  --font-title: Kirsty, Georgia, serif;
+  --font-body: SourceSerif, Georgia, serif;
+  --font-label: Hapna, Georgia, serif;
+}
+
+/* Mobile's GlassBackdrop: two soft glows behind the content. */
+@utility glass-backdrop {
+  background-color: var(--color-background);
+  background-image:
+    radial-gradient(86% 61% at 8% 16%, var(--color-glow-blue), transparent),
+    radial-gradient(78% 44% at 98% 56%, var(--color-glow-violet), transparent);
+}
+
+/*
+ * The entry editor's text. Tailwind's reset strips list and heading styles,
+ * so the rich text gets its own, matching mobile's editor CSS.
+ */
+.journal-prose {
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  min-height: 40vh;
+}
+.journal-prose > * + * {
+  margin-top: 0.6em;
+}
+.journal-prose :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--font-title);
+  line-height: 1.25;
+}
+.journal-prose h1 {
+  font-size: 1.9em;
+}
+.journal-prose h2 {
+  font-size: 1.55em;
+}
+.journal-prose h3 {
+  font-size: 1.3em;
+}
+.journal-prose ul {
+  list-style: disc;
+  padding-left: 1.4em;
+}
+.journal-prose ol {
+  list-style: decimal;
+  padding-left: 1.6em;
+}
+.journal-prose ul[data-type='taskList'] {
+  list-style: none;
+  padding-left: 0.2em;
+}
+.journal-prose ul[data-type='taskList'] li {
+  display: flex;
+  gap: 0.5em;
+}
+.journal-prose ul[data-type='taskList'] input {
+  accent-color: var(--color-accent);
+  margin-top: 0.45em;
+}
+.journal-prose blockquote {
+  border-left: 3px solid var(--color-border-strong);
+  padding-left: 1em;
+  font-style: italic;
+}
+.journal-prose a {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+.journal-prose code {
+  background: var(--color-secondary);
+  border-radius: 0.3em;
+  padding: 0.1em 0.3em;
+  font-size: 0.9em;
+}
+.journal-prose mark {
+  background: var(--color-glow-violet);
+  color: inherit;
+}
+.journal-prose hr {
+  border: 0;
+  border-top: 1px solid var(--color-border-strong);
+  margin: 1.2em 0;
+}
+.journal-prose p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--color-muted);
+}

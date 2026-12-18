@@ -175,6 +175,7 @@ export const es: Resource = {
       offline: 'Sin conexión. Los cambios se guardan en este dispositivo.',
       error: 'La sincronización falló. Se reintentará automáticamente.',
     },
+    signOutFailed: 'No se pudo cerrar la sesión. Tu diario sigue aquí; inténtalo de nuevo.',
     signOutConfirm: {
       title: '¿Cerrar sesión?',
       body_one:
@@ -188,6 +189,12 @@ export const es: Resource = {
       system: 'Sistema',
       light: 'Claro',
       dark: 'Oscuro',
+    },
+    textSize: {
+      label: 'Tamaño del texto',
+      small: 'Pequeño',
+      medium: 'Mediano',
+      large: 'Grande',
     },
     languageOption: {
       system: 'Sistema',
@@ -412,6 +419,28 @@ export const es: Resource = {
       emailInvalid: 'No se aceptó ese correo. Usa una dirección real.',
       emailNotAuthorized: 'El servidor todavía no puede enviar correos a esa dirección.',
     },
+  },
+  web: {
+    opening: 'Abriendo tu diario…',
+    photoOnPhone: 'Foto: abre esta entrada en tu teléfono para verla',
+    linkPrompt: 'Dirección del enlace (https://…)',
+    trashConfirm: {
+      title: '¿Mover a la papelera?',
+      body: 'Puedes restaurarla desde la Papelera en la app de tu teléfono.',
+      confirm: 'Mover a la papelera',
+    },
+    notFound: 'Esta página no existe.',
+    otherTab: {
+      title: 'Abierto en otra pestaña',
+      body: 'Tu diario está abierto en otra pestaña de este navegador. Solo puede estar abierto en una pestaña a la vez, así los cambios nunca chocan.',
+      useHere: 'Usar esta pestaña',
+    },
+    unsupported: {
+      title: 'Este navegador no puede guardar tu diario',
+      body: 'Tu diario se guarda en el navegador para que funcione sin conexión, y este navegador no admite ese almacenamiento. Prueba una versión actual de Chrome, Edge, Firefox o Safari.',
+    },
+    openFailed:
+      'No se pudo abrir tu diario en este navegador. Recarga la página para intentarlo de nuevo.',
   },
   errors: {
     network: 'Parece que no tienes conexión. Tus cambios están guardados en este dispositivo.',

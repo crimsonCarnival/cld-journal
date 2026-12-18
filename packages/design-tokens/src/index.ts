@@ -115,3 +115,5 @@ export const motion = {
   fast: 150,
   normal: 250,
 } as const;
+
+export { FONT_URLS } from './fonts';

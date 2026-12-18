@@ -174,6 +174,7 @@ export const en = {
       offline: 'Offline. Changes are saved on this device.',
       error: 'Sync failed. It will try again automatically.',
     },
+    signOutFailed: 'Could not sign out. Your journal is still here; try again.',
     signOutConfirm: {
       title: 'Sign out?',
       body_one:
@@ -187,6 +188,12 @@ export const en = {
       system: 'System',
       light: 'Light',
       dark: 'Dark',
+    },
+    textSize: {
+      label: 'Text size',
+      small: 'Small',
+      medium: 'Medium',
+      large: 'Large',
     },
     languageOption: {
       system: 'System',
@@ -408,6 +415,27 @@ export const en = {
       emailInvalid: 'That email address was not accepted. Use a real address.',
       emailNotAuthorized: 'The server cannot send email to that address yet.',
     },
+  },
+  web: {
+    opening: 'Opening your journal…',
+    photoOnPhone: 'Photo — open this entry on your phone to see it',
+    linkPrompt: 'Link address (https://…)',
+    trashConfirm: {
+      title: 'Move to trash?',
+      body: 'You can restore it from Trash in the app on your phone.',
+      confirm: 'Move to trash',
+    },
+    notFound: 'This page does not exist.',
+    otherTab: {
+      title: 'Open in another tab',
+      body: 'Your journal is open in another tab of this browser. It can be open in one tab at a time, so changes never clash.',
+      useHere: 'Use this tab',
+    },
+    unsupported: {
+      title: 'This browser cannot keep your journal',
+      body: 'Your journal is stored in the browser so it works offline, and this browser does not support that storage. Try a current version of Chrome, Edge, Firefox or Safari.',
+    },
+    openFailed: 'Your journal could not be opened in this browser. Reload the page to try again.',
   },
   errors: {
     network: 'You appear to be offline. Your changes are saved on this device.',

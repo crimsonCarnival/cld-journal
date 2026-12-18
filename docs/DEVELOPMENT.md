@@ -31,11 +31,31 @@ with your PC's LAN IP. Then start the app:
 pnpm dev
 ```
 
+### Web client
+
+```powershell
+Copy-Item web\.env.example web\.env.local
+```
+
+Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from
+`pnpm db:start`, then:
+
+```powershell
+pnpm web
+```
+
+It runs at http://localhost:3000 (already an allowed auth redirect in
+`supabase/config.jsonc`). Confirmation and reset emails arrive in Mailpit
+(`MAILPIT_URL` from `pnpm exec supabase status`). The journal lives in one tab
+at a time per account; open a second account in another browser profile.
+
 ## Everyday commands
 
 | Command                                      | What                                 |
 | -------------------------------------------- | ------------------------------------ |
 | `pnpm dev`                                   | Expo dev server                      |
+| `pnpm web`                                   | Next.js dev server (web client)      |
+| `pnpm e2e`                                   | Web two-device E2E (local stack)     |
 | `pnpm typecheck` / `pnpm lint` / `pnpm test` | All workspaces via Turborepo         |
 | `pnpm db:reset`                              | Rebuild the local DB from migrations |
 | `pnpm db:test`                               | pgTAP RLS tests                      |

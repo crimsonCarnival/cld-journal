@@ -9,6 +9,7 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/dist/**',
       'mobile/**',
+      'web/**',
       'supabase/**',
       '**/database.types.ts',
     ],

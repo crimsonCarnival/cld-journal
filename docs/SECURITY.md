@@ -36,10 +36,26 @@ read or change another user's data, enforced in the database.
 - **Local cache.** One SQLite file per account. An explicit sign-out deletes
   it (after warning about unsynced changes); a session that merely expires
   keeps it, so unsynced changes are never destroyed by a token problem.
+- **Web session.** `@supabase/ssr` keeps the session in cookies; `src/proxy.ts`
+  checks it on every request (`getClaims()`) and sends signed-out visitors to
+  /sign-in. Email links use PKCE through `/auth/callback`, whose `next`
+  parameter only accepts `/reset-password` (no open redirect).
+- **Web CSP.** A per-request nonce for scripts (`'strict-dynamic'`) and, in
+  production, for styles; `'wasm-unsafe-eval'` lets SQLite's WebAssembly
+  compile without allowing JavaScript eval. `connect-src` and `img-src` allow
+  only this app and the Supabase origin. `frame-ancestors`, `object-src` and
+  `base-uri` are `'none'`. Headers add `Referrer-Policy: no-referrer` and
+  `nosniff`. Development adds `'unsafe-eval'` and inline styles for Next's dev
+  tools only (`src/security/csp.ts`).
+- **Web local cache.** The browser keeps an **unencrypted** SQLite copy of the
+  account in OPFS (origin-private, one file per account). This is why the web
+  client is meant for the owner's own computers only. Explicit sign-out
+  deletes it before ending the session; an expired session keeps it, as on
+  mobile.
 - **Keys.** Only the Supabase URL and the publishable key ship in the app
   (`EXPO_PUBLIC_*`). The service-role key, the DB password and any future AI
-  provider key never go into `mobile/` or any `EXPO_PUBLIC_*` variable. They
-  belong in Edge Function secrets.
+  provider key never go into `mobile/`, `web/`, or any `EXPO_PUBLIC_*` or
+  `NEXT_PUBLIC_*` variable. They belong in Edge Function secrets.
 - **No logging of content.** `no-console` is an ESLint error in all
   packages. Journal text, credentials and file contents must never reach logs.
 - **Auth.** Email confirmation is required, passwords are at least 8
@@ -99,6 +115,8 @@ handover, storage folder isolation, and server-controlled columns.
 
 ## Known gaps / later milestones
 
+- **Web on shared computers.** The OPFS copy is readable by anyone using the
+  same browser profile. Do not sign in on a computer you do not control.
 - **Private registration (production).** Set `enable_signup = false` under
   `auth` on the hosted project after creating your account. Create further
   accounts from the dashboard (Authentication → Users → Add user).
