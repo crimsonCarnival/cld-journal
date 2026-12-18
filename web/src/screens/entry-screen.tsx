@@ -1,5 +1,6 @@
 'use client';
 
+import { isIsoDate, localDateOf, zonedTimeToUtc } from '@journal/core';
 import { getEntry, type Entry } from '@journal/data';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +9,7 @@ import { EntryEditor } from '@/components/entry-editor';
 import { afterPendingSaves } from '@/data/pending-saves';
 import { EmptyState, Screen } from '@/components/screen';
 import { useData } from '@/data/data-provider';
+import { deviceTimeZone } from '@/lib/format';
 
 const NEW_ENTRY_KEY = 'journalNewEntryId';
 
@@ -27,12 +29,34 @@ function newEntryIdForThisVisit(): string {
   return id;
 }
 
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/**
+ * When a new entry is about: now, or (from the calendar, `?date=`) the chosen
+ * day at the current time of day, as on mobile.
+ */
+export function journalAtFor(
+  date: string | null,
+  now = new Date(),
+  zone = deviceTimeZone(),
+): string {
+  if (!date || !isIsoDate(date) || date === localDateOf(now, zone)) return now.toISOString();
+  return zonedTimeToUtc(
+    date,
+    `${pad(now.getHours())}:${pad(now.getMinutes())}`,
+    zone,
+  ).toISOString();
+}
+
 /** Opens an entry (or a new one when `id` is null) in the editor. */
 export function EntryScreen({ id }: { id: string | null }) {
   const { t } = useTranslation();
   const data = useData();
   const [newId] = useState<string | null>(() => (id === null ? newEntryIdForThisVisit() : null));
   const entryId = id ?? newId!;
+  const [journalAt] = useState(() =>
+    journalAtFor(new URLSearchParams(window.location.search).get('date')),
+  );
   // undefined: loading; null: not found (for a new entry: not written yet).
   const [entry, setEntry] = useState<Entry | null | undefined>(undefined);
 
@@ -64,6 +88,7 @@ export function EntryScreen({ id }: { id: string | null }) {
       syncSoon={data.syncSoon}
       entryId={entryId}
       initial={entry}
+      journalAt={journalAt}
     />
   );
 }

@@ -1,10 +1,26 @@
 'use client';
 
 import { unsyncedCount, useSyncStatus } from '@journal/data';
-import { Check, CircleUserRound, CloudSync, LogOut, Moon, Smartphone, Sun } from 'lucide-react';
+import {
+  ChartColumn,
+  Check,
+  ChevronRight,
+  CircleAlert,
+  CircleUserRound,
+  CloudSync,
+  LogOut,
+  Moon,
+  Smartphone,
+  Sun,
+  Tags,
+  Trash2,
+  type LucideIcon,
+} from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { AppLink } from '@/app-shell/app-link';
+import { paths } from '@/app-shell/routes';
 import { useAuth } from '@/auth/auth-provider';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Screen, SectionTitle } from '@/components/screen';
@@ -139,7 +155,52 @@ function RadioRow({
   );
 }
 
-/** Mobile's settings tab, minus what web does not have yet (app lock, tags, trash, export). */
+/** A row that opens one of the settings sub-screens. */
+function LinkRow({
+  href,
+  label,
+  Icon,
+  alert,
+}: {
+  href: string;
+  label: string;
+  Icon: LucideIcon;
+  alert?: boolean;
+}) {
+  return (
+    <AppLink
+      href={href}
+      className="flex min-h-16 w-full items-center gap-3 border-b border-border px-1 py-3 hover:bg-secondary"
+    >
+      <Icon size={22} aria-hidden className={alert ? 'text-danger' : 'text-accent'} />
+      <span className="flex-1 font-body text-lg text-text">{label}</span>
+      <ChevronRight size={20} aria-hidden className="text-muted" />
+    </AppLink>
+  );
+}
+
+function JournalLinks() {
+  const { t } = useTranslation();
+  const { conflicts, refused } = useSyncStatus();
+  const problems = conflicts + refused;
+  return (
+    <nav aria-label={t('tabs.journal')} className="mt-8 border-t border-border">
+      {problems > 0 ? (
+        <LinkRow
+          href={paths.syncIssues}
+          label={t('syncIssues.open', { count: problems })}
+          Icon={CircleAlert}
+          alert
+        />
+      ) : null}
+      <LinkRow href={paths.tags} label={t('tagManager.open')} Icon={Tags} />
+      <LinkRow href={paths.moodHistory} label={t('moodHistory.open')} Icon={ChartColumn} />
+      <LinkRow href={paths.trash} label={t('trash.open')} Icon={Trash2} />
+    </nav>
+  );
+}
+
+/** Mobile's settings tab, minus what web does not have yet (app lock, export). */
 export function SettingsScreen() {
   const { t } = useTranslation();
   const { theme, language, editorFontSize, setTheme, setLanguage, setEditorFontSize } =
@@ -203,6 +264,8 @@ export function SettingsScreen() {
           />
         ))}
       </div>
+
+      <JournalLinks />
 
       <AccountSection />
     </Screen>

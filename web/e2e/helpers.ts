@@ -19,6 +19,6 @@ export async function signIn(context: BrowserContext): Promise<Page> {
 }
 
 /** In-app navigation (works offline): no server round trip. */
-export async function openTab(page: Page, name: 'Journal' | 'Settings') {
+export async function openTab(page: Page, name: 'Journal' | 'Calendar' | 'Search' | 'Settings') {
   await page.getByRole('navigation').getByRole('link', { name }).first().click();
 }

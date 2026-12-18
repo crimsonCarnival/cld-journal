@@ -9,6 +9,17 @@ describe('parseRoute', () => {
     expect(parseRoute('/')).toEqual({ screen: 'home' });
     expect(parseRoute('/journal')).toEqual({ screen: 'journal' });
     expect(parseRoute('/settings')).toEqual({ screen: 'settings' });
+    expect(parseRoute('/calendar')).toEqual({ screen: 'calendar' });
+    expect(parseRoute('/search')).toEqual({ screen: 'search' });
+  });
+
+  it('maps the pages under settings', () => {
+    expect(parseRoute(paths.tags)).toEqual({ screen: 'tags' });
+    expect(parseRoute(paths.trash)).toEqual({ screen: 'trash' });
+    expect(parseRoute(paths.moodHistory)).toEqual({ screen: 'mood-history' });
+    expect(parseRoute(paths.syncIssues)).toEqual({ screen: 'sync-issues' });
+    expect(parseRoute('/settings/nope')).toEqual({ screen: 'not-found' });
+    expect(parseRoute('/tags')).toEqual({ screen: 'not-found' });
   });
 
   it('maps entry paths, new or by id', () => {
