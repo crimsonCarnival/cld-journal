@@ -88,6 +88,23 @@ handover, storage folder isolation, and server-controlled columns.
   provides; for custom builds the `expo-local-authentication` config plugin
   in `app.json` sets it. Any error from the authentication call other than
   a missing native module keeps the app locked.
+- **Journal lock on web** (`web/src/lock/`). Optional and per browser and
+  account (localStorage), like mobile's: on page load and after 30 seconds
+  with the tab hidden (`shouldLockOnResume`, shared in `@journal/core`), an
+  opaque cover hides the app, which is `inert` and `aria-hidden` behind it;
+  a hidden tab is covered too. It opens with the user's own passcode (4+
+  characters; stored only as a salted PBKDF2-HMAC-SHA512 hash, 210,000
+  iterations), or with fingerprint/face through WebAuthn on the computer's
+  own authenticator (Windows Hello, Touch ID; `userVerification:
+'required'`, and the UV flag is checked). After 5 wrong passcodes every
+  attempt is refused for 30 seconds, doubling up to 15 minutes. A forgotten
+  passcode is reset with the account password, checked by Supabase.
+  Turning the lock off needs the passcode. It is a UI gate only, weaker
+  than mobile's: anyone at the computer can open devtools and read the OPFS
+  copy, remove the lock record, or skip the assertion check, whose
+  signature is not verified for that reason. It keeps out someone glancing
+  at an unattended screen, not someone with time at the keyboard. Deleting
+  the account forgets the lock.
 - **Encrypted SQLite: evaluated, not adopted yet.** SQLCipher through the
   expo-sqlite `useSQLCipher` config plugin works only in a development or
   production build, not in Expo Go, which is how this app is tested today. It

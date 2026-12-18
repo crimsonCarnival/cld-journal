@@ -11,11 +11,13 @@ export type Route =
   | { screen: 'sync-issues' }
   | { screen: 'export' }
   | { screen: 'delete-account' }
+  | { screen: 'lock' }
   | { screen: 'entry'; id: string | null }
   | { screen: 'not-found' };
 
 type TabScreen = 'journal' | 'calendar' | 'search' | 'settings';
-type SettingsPage = 'tags' | 'trash' | 'mood-history' | 'sync-issues' | 'export' | 'delete-account';
+type SettingsPage =
+  'tags' | 'trash' | 'mood-history' | 'sync-issues' | 'export' | 'delete-account' | 'lock';
 const TABS = new Set<string>(['journal', 'calendar', 'search', 'settings']);
 const SETTINGS_PAGES = new Set<string>([
   'tags',
@@ -24,6 +26,7 @@ const SETTINGS_PAGES = new Set<string>([
   'sync-issues',
   'export',
   'delete-account',
+  'lock',
 ]);
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -40,6 +43,7 @@ export const paths = {
   syncIssues: '/settings/sync-issues',
   exportJournal: '/settings/export',
   deleteAccount: '/settings/delete-account',
+  lock: '/settings/lock',
   newEntry: '/entry/new',
   /** A new entry about another day (from the calendar). */
   newEntryOn: (date: string) => `/entry/new?date=${date}`,

@@ -71,6 +71,7 @@ vi.mock('@/storage/user-db', () => ({
 const { DataProvider, deleteAccountAndWipe, signOutAndWipe, useData } =
   await import('./data-provider');
 const { trackSave } = await import('./pending-saves');
+const { isLockOn, setPasscode } = await import('@/lock/lock-store');
 
 let seen: ReturnType<typeof useData>[] = [];
 function Probe() {
@@ -238,6 +239,17 @@ describe('DataProvider', () => {
     mocks.deleteAccountFiles.mockRejectedValueOnce(new Error('NoModificationAllowedError'));
     expect(await deleteAccountAndWipe(latest()!, 'a@example.test', 'pw')).toBe('deleted');
     expect(mocks.signOut).toHaveBeenCalledWith({ scope: 'local' });
+  });
+
+  it('deleteAccountAndWipe forgets the journal lock of the deleted account', async () => {
+    session(A);
+    render(tree());
+    await waitFor(() => expect(latest()?.userId).toBe(A));
+    await setPasscode(localStorage, A, '2468');
+    await setPasscode(localStorage, B, '2468');
+    await act(() => deleteAccountAndWipe(latest()!, 'a@example.test', 'pw'));
+    expect(isLockOn(localStorage, A)).toBe(false);
+    expect(isLockOn(localStorage, B)).toBe(true);
   });
 
   it('on takeover, lets pending saves finish, then closes and frees the files', async () => {

@@ -9,6 +9,7 @@ import {
   CircleUserRound,
   CloudSync,
   Download,
+  LockKeyhole,
   LogOut,
   Moon,
   Smartphone,
@@ -202,13 +203,14 @@ function JournalLinks() {
   );
 }
 
-/** Mobile's privacy section, minus the app lock (a phone-only feature). */
+/** Mobile's privacy section; the lock is web's own (passcode, fingerprint or face). */
 function PrivacyLinks() {
   const { t } = useTranslation();
   return (
     <>
       <SectionTitle>{t('privacy.title')}</SectionTitle>
       <nav aria-label={t('privacy.title')} className="border-t border-border">
+        <LinkRow href={paths.lock} label={t('web.lock.title')} Icon={LockKeyhole} />
         <LinkRow href={paths.exportJournal} label={t('privacy.export')} Icon={Download} />
         <LinkRow href={paths.deleteAccount} label={t('privacy.deleteAccount')} Icon={UserX} />
       </nav>
@@ -216,7 +218,7 @@ function PrivacyLinks() {
   );
 }
 
-/** Mobile's settings tab, minus the app lock. */
+/** Mobile's settings tab. */
 export function SettingsScreen() {
   const { t } = useTranslation();
   const { theme, language, editorFontSize, setTheme, setLanguage, setEditorFontSize } =

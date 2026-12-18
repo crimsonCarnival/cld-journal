@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '@/auth/auth-provider';
 import { OtherTabScreen } from '@/components/other-tab-screen';
+import { forgetLock } from '@/lock/lock-store';
 import { StatusScreen } from '@/components/status-screen';
 import { UnsupportedBrowser } from '@/components/unsupported-browser';
 import { deleteAccountFiles, sweepLocalFiles } from '@/storage/attachment-files';
@@ -259,6 +260,11 @@ export async function deleteAccountAndWipe(
   // Before ending the session, for the reason given in signOutAndWipe.
   await deleteUserDb(userId).catch(() => undefined);
   await deleteAccountFiles(userId).catch(() => undefined);
+  try {
+    forgetLock(localStorage, userId);
+  } catch {
+    // Storage blocked: nothing was stored either.
+  }
   await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
   return 'deleted';
 }
