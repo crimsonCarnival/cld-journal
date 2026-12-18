@@ -17,8 +17,14 @@ import {
   weekStartFor,
 } from '@/lib/format';
 import { useData } from '@/services/data-provider';
-import { daySummaries, listEntries, type DaySummary, type EntrySummary } from '@/storage/entries';
-import { tagsForEntries, type Tag } from '@/storage/tags';
+import {
+  daySummaries,
+  listEntries,
+  type DaySummary,
+  type EntrySummary,
+  tagsForEntries,
+  type Tag,
+} from '@journal/data';
 import { useTheme } from '@/theme/theme-provider';
 
 export default function CalendarScreen() {

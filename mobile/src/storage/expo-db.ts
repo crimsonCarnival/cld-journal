@@ -1,8 +1,6 @@
 import * as SQLite from 'expo-sqlite';
 
-import { migrate } from './schema';
-import { syncEmotionTerms } from './search';
-import type { SqlDb } from './sql';
+import { migrate, syncEmotionTerms, type SqlDb } from '@journal/data';
 
 // `txn` inside withExclusiveTransactionAsync is a SQLiteDatabase subclass.
 function wrap(db: SQLite.SQLiteDatabase, inTransaction: boolean): SqlDb {

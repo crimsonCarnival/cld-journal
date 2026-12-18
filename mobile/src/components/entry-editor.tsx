@@ -44,13 +44,25 @@ import { deviceTimeZone } from '@/lib/format';
 import { scrollToImageScript } from '@/lib/selection-menu';
 import { deleteDisplayCopy, displayUri } from '@/services/attachment-files';
 import { photoPlaceholder } from '@/services/inline-photos';
-import { createAutosave, type Autosave, type AutosaveStatus } from '@/services/autosave';
+import {
+  createAutosave,
+  type Autosave,
+  type AutosaveStatus,
+  getEntryEmotions,
+  setEntryEmotions,
+  createEntry,
+  moveToTrash,
+  updateEntry,
+  type Entry,
+  type SqlDb,
+  createTag,
+  getEntryTags,
+  listTags,
+  setEntryTags,
+  type Tag,
+} from '@journal/data';
 import { useData } from '@/services/data-provider';
 import { useEditorRequests } from '@/stores/editor-requests';
-import { getEntryEmotions, setEntryEmotions } from '@/storage/emotions';
-import { createEntry, moveToTrash, updateEntry, type Entry } from '@/storage/entries';
-import type { SqlDb } from '@/storage/sql';
-import { createTag, getEntryTags, listTags, setEntryTags, type Tag } from '@/storage/tags';
 import { editorThemeOptions } from '@/theme/editor-theme';
 import { editorFontCss } from '@/theme/fonts';
 import { useTheme } from '@/theme/theme-provider';

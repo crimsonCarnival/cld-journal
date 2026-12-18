@@ -12,7 +12,7 @@ import {
   renameTag,
   TagNameTakenError,
   type TagWithCount,
-} from '@/storage/tags';
+} from '@journal/data';
 import { useTheme } from '@/theme/theme-provider';
 
 type Editing = { id: string; name: string; error: string | null };

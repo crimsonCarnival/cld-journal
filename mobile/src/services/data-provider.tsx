@@ -2,21 +2,22 @@ import * as Network from 'expo-network';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
-import { localNamesById, referencedLocalNames } from '@/storage/attachments';
-import { conflictCount, refusedCount } from '@/storage/conflicts';
+import {
+  localNamesById,
+  referencedLocalNames,
+  readPreferences,
+  writePreferences,
+  type SqlDb,
+  createSupabaseSyncApi,
+  createSyncer,
+} from '@journal/data';
 import { deleteUserDb, openUserDb } from '@/storage/expo-db';
-import { unsyncedCount } from '@/storage/outbox';
-import { readPreferences, writePreferences } from '@/storage/preferences';
-import type { SqlDb } from '@/storage/sql';
 import { usePreferences } from '@/stores/preferences';
 
 import { deleteAccountFiles, sweepDisplayCopies, sweepLocalFiles } from './attachment-files';
 import { useAuth } from './auth';
 import { supabase } from './supabase';
 import { supabaseFileApi } from './supabase-file-api';
-import { supabaseSyncApi } from './supabase-sync-api';
-import { runSync } from './sync-engine';
-import { useSyncStatus } from './sync-status';
 
 type Data = {
   userId: string;
@@ -28,53 +29,21 @@ type Data = {
 
 const DataContext = createContext<Data | null>(null);
 
-function createSyncer(db: SqlDb, userId: string) {
-  const files = supabaseFileApi(userId);
-  let running: Promise<void> | null = null;
-  let again = false;
+const syncApi = createSupabaseSyncApi(supabase);
 
-  const once = async () => {
-    useSyncStatus.setState({ status: 'syncing' });
-    try {
-      await runSync(db, supabaseSyncApi, files);
-      // Pulled rows may include preference changes from another device.
+function syncerFor(db: SqlDb, userId: string) {
+  return createSyncer({
+    db,
+    api: syncApi,
+    files: supabaseFileApi(userId),
+    afterSync: async () => {
       usePreferences.getState().hydrate(await readPreferences(db, userId));
-      useSyncStatus.setState({
-        status: 'idle',
-        lastSyncedAt: new Date().toISOString(),
-      });
-    } catch {
-      // Never log the error: it can carry row data. The outbox keeps every change.
+    },
+    isOffline: async () => {
       const network = await Network.getNetworkStateAsync().catch(() => null);
-      useSyncStatus.setState({
-        status: network?.isInternetReachable === false ? 'offline' : 'error',
-      });
-    } finally {
-      useSyncStatus.setState({
-        unsynced: await unsyncedCount(db),
-        conflicts: await conflictCount(db),
-        refused: await refusedCount(db),
-      });
-    }
-  };
-
-  /** Single-flight: a request during a sync runs one more sync afterwards. */
-  const syncNow = async (): Promise<void> => {
-    if (running) {
-      again = true;
-      return running;
-    }
-    running = (async () => {
-      do {
-        again = false;
-        await once();
-      } while (again);
-    })().finally(() => {
-      running = null;
-    });
-    return running;
-  };
-  return syncNow;
+      return network?.isInternetReachable === false;
+    },
+  });
 }
 
 /**
@@ -109,7 +78,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       } catch {
         // ignore
       }
-      const syncNow = createSyncer(opened, userId);
+      const syncNow = syncerFor(opened, userId);
       const syncSoon = () => {
         clearTimeout(debounce);
         debounce = setTimeout(() => void syncNow(), 2_000);

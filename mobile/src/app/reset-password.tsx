@@ -7,11 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { AuthLayout } from '@/components/auth-layout';
 import { FormError, PrimaryButton, TextField } from '@/components/form';
 import { authErrorKey, type AuthErrorKey } from '@/services/auth';
-import {
-  newPasswordSchema,
-  type NewPasswordValues,
-  type ValidationKey,
-} from '@/services/auth-forms';
+import { newPasswordSchema, type NewPasswordValues, type ValidationKey } from '@journal/data';
 import { supabase } from '@/services/supabase';
 
 // Reached from a password-reset link (auth/callback) with a fresh recovery

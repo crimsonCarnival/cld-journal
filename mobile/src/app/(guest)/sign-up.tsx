@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { AuthLayout } from '@/components/auth-layout';
 import { FormError, PrimaryButton, TextButton, TextField } from '@/components/form';
 import { authErrorKey, authRedirectUrl, type AuthErrorKey } from '@/services/auth';
-import { signUpSchema, type SignInValues, type ValidationKey } from '@/services/auth-forms';
+import { signUpSchema, type SignInValues, type ValidationKey } from '@journal/data';
 import { startEmailCooldown } from '@/services/resend-email';
 import { supabase } from '@/services/supabase';
 

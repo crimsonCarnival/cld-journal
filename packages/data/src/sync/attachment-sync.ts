@@ -5,8 +5,8 @@ import {
   failDeletions,
   failUpload,
   markUploaded,
-} from '@/storage/attachments';
-import type { SqlDb } from '@/storage/sql';
+} from '../storage/attachments';
+import type { SqlDb } from '../storage/sql';
 
 // Moves attachment bytes to and from storage. Kept apart from the outbox: a
 // large file failing on a weak connection must never hold back text sync.

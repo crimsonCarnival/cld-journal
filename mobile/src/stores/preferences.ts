@@ -2,9 +2,9 @@ import type { EditorFontSize } from '@journal/design-tokens';
 import type { LanguagePreference } from '@journal/i18n';
 import { create } from 'zustand';
 
-import { DEFAULT_PREFERENCES, type Preferences } from '@/storage/preferences';
+import { DEFAULT_PREFERENCES, type Preferences } from '@journal/data';
 
-export type { ThemePreference } from '@/storage/preferences';
+export type { ThemePreference } from '@journal/data';
 
 type Persist = (patch: Partial<Preferences>) => void;
 

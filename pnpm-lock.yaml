@@ -44,6 +44,9 @@ importers:
       '@journal/core':
         specifier: workspace:*
         version: link:../packages/core
+      '@journal/data':
+        specifier: workspace:*
+        version: link:../packages/data
       '@journal/design-tokens':
         specifier: workspace:*
         version: link:../packages/design-tokens
@@ -223,6 +226,37 @@ importers:
       vitest:
         specifier: ^4.1.2
         version: 4.1.12(@types/node@26.6.11)(vite@8.4.2(@types/node@26.6.11)(jiti@1.21.7)(terser@5.51.4))
+
+  packages/data:
+    dependencies:
+      '@journal/core':
+        specifier: workspace:*
+        version: link:../core
+      '@journal/design-tokens':
+        specifier: workspace:*
+        version: link:../design-tokens
+      '@journal/i18n':
+        specifier: workspace:*
+        version: link:../i18n
+      '@supabase/supabase-js':
+        specifier: ^2.120.0
+        version: 2.120.0
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+      zustand:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/react@19.3.3)(react@19.3.0)(use-sync-external-store@1.7.0(react@19.3.0))
+    devDependencies:
+      '@types/node':
+        specifier: ^22.20.7
+        version: 22.20.7
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^4.1.2
+        version: 4.1.12(@types/node@22.20.7)(vite@8.4.2(@types/node@22.20.7)(jiti@1.21.7)(terser@5.51.4))
 
   packages/design-tokens:
     devDependencies:

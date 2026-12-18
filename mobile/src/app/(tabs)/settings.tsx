@@ -22,8 +22,7 @@ import { LinkRow, Screen, SectionTitle } from '@/components/screen';
 import { setAppLock, useAppLock } from '@/services/app-lock';
 import { useAuth } from '@/services/auth';
 import { signOutAndWipe, useData } from '@/services/data-provider';
-import { useSyncStatus } from '@/services/sync-status';
-import { unsyncedCount } from '@/storage/outbox';
+import { useSyncStatus, unsyncedCount } from '@journal/data';
 import { usePreferences } from '@/stores/preferences';
 import { useTheme } from '@/theme/theme-provider';
 

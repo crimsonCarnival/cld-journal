@@ -1,5 +1,5 @@
 import { deleteUserDb } from '@/storage/expo-db';
-import type { SqlDb } from '@/storage/sql';
+import type { SqlDb } from '@journal/data';
 
 import { forgetAppLock } from './app-lock';
 import { deleteAccountFiles } from './attachment-files';

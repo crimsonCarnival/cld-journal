@@ -6,8 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { MOOD_ICONS } from '@/components/entry-details';
 import { formatEntryTime, formatShortDate, formatWeekday } from '@/lib/format';
-import type { EntrySummary } from '@/storage/entries';
-import type { Tag } from '@/storage/tags';
+import type { EntrySummary, Tag } from '@journal/data';
 import { useTheme } from '@/theme/theme-provider';
 
 type Props = {

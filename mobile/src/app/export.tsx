@@ -7,8 +7,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 import { BackHeader, ScreenFrame } from '@/components/screen';
 import { localFile } from '@/services/attachment-files';
 import { useData } from '@/services/data-provider';
-import { localNamesById } from '@/storage/attachments';
-import { collectExport } from '@/storage/export';
+import { localNamesById, collectExport } from '@journal/data';
 import { useTheme } from '@/theme/theme-provider';
 
 type Result = { entries: number; skipped: number } | 'failed' | null;

@@ -8,7 +8,7 @@ import { Text } from 'react-native';
 import { AuthLayout } from '@/components/auth-layout';
 import { FormError, PrimaryButton, TextButton, TextField } from '@/components/form';
 import { authErrorKey, authRedirectUrl, type AuthErrorKey } from '@/services/auth';
-import { emailSchema, type EmailValues, type ValidationKey } from '@/services/auth-forms';
+import { emailSchema, type EmailValues, type ValidationKey } from '@journal/data';
 import { startEmailCooldown } from '@/services/resend-email';
 import { supabase } from '@/services/supabase';
 

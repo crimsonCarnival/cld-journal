@@ -1,8 +1,7 @@
 import { imageAttachmentIds, type RichTextDoc } from '@journal/core';
 
 import { displayUri } from '@/services/attachment-files';
-import { getAttachment } from '@/storage/attachments';
-import type { SqlDb } from '@/storage/sql';
+import { getAttachment, type SqlDb } from '@journal/data';
 
 const escapeXml = (text: string) => text.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`);
 

@@ -6,7 +6,7 @@ import { EntryEditor } from '@/components/entry-editor';
 import { EmptyState, Screen } from '@/components/screen';
 import { useData } from '@/services/data-provider';
 import { loadInlinePhotos } from '@/services/inline-photos';
-import { getEntry, type Entry } from '@/storage/entries';
+import { getEntry, type Entry } from '@journal/data';
 
 export default function EditEntryScreen() {
   const { t } = useTranslation();

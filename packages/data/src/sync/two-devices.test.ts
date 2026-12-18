@@ -1,17 +1,17 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { keepBoth, keepMyVersion, listConflicts } from '@/storage/conflicts';
+import { keepBoth, keepMyVersion, listConflicts } from '../storage/conflicts';
 import {
   createEntry,
   deletePermanently,
   getEntry,
   listEntries,
   updateEntry,
-} from '@/storage/entries';
-import { unsyncedCount } from '@/storage/outbox';
-import { migrate, rowKey, type LocalTable } from '@/storage/schema';
-import type { SqlDb } from '@/storage/sql';
-import { openTestDb } from '@/storage/test-db';
+} from '../storage/entries';
+import { unsyncedCount } from '../storage/outbox';
+import { migrate, rowKey, type LocalTable } from '../storage/schema';
+import type { SqlDb } from '../storage/sql';
+import { openTestDb } from '../storage/test-db';
 
 import { runSync, type SyncApi } from './sync-engine';
 

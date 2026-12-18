@@ -6,8 +6,8 @@ import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { BackHeader, EmptyState, ScreenFrame, SectionTitle } from '@/components/screen';
 import { useData } from '@/services/data-provider';
-import { useSyncStatus } from '@/services/sync-status';
 import {
+  useSyncStatus,
   discardRefused,
   keepBoth,
   keepMyVersion,
@@ -18,7 +18,7 @@ import {
   type Conflict,
   type EntryVersion,
   type RefusedChange,
-} from '@/storage/conflicts';
+} from '@journal/data';
 
 type Action = { label: string; run: () => Promise<void>; primary?: boolean };
 

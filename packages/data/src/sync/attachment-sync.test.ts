@@ -6,12 +6,12 @@ import {
   listAttachments,
   markUploaded,
   removeAttachment,
-} from '@/storage/attachments';
-import { createEntry } from '@/storage/entries';
-import { unsyncedCount } from '@/storage/outbox';
-import { migrate } from '@/storage/schema';
-import type { SqlDb } from '@/storage/sql';
-import { openTestDb } from '@/storage/test-db';
+} from '../storage/attachments';
+import { createEntry } from '../storage/entries';
+import { unsyncedCount } from '../storage/outbox';
+import { migrate } from '../storage/schema';
+import type { SqlDb } from '../storage/sql';
+import { openTestDb } from '../storage/test-db';
 
 import {
   classifyStorageError,
