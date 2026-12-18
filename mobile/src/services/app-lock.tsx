@@ -1,3 +1,4 @@
+import { shouldLockOnResume } from '@journal/core';
 import * as SecureStore from 'expo-secure-store';
 import { Lock } from 'lucide-react-native';
 import { useEffect, useRef, type ReactNode } from 'react';
@@ -8,7 +9,6 @@ import { create } from 'zustand';
 import { useTheme } from '@/theme/theme-provider';
 
 import { authenticate, deviceAuthLevel } from './device-auth';
-import { shouldLockOnResume } from './lock-policy';
 
 // Optional app lock. It hides the journal behind the device's biometrics or
 // PIN; it does not encrypt anything (docs/SECURITY.md, "App lock"). The
