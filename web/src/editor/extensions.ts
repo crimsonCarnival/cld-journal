@@ -6,7 +6,7 @@ import { Color, TextStyle } from '@tiptap/extension-text-style';
 import { Placeholder } from '@tiptap/extensions';
 import StarterKit from '@tiptap/starter-kit';
 
-import { PhotoPlaceholder } from './photo-placeholder';
+import { InlinePhoto, type InlinePhotoOptions } from './inline-photo';
 
 /**
  * Exactly the node and mark types of the shared allowlist
@@ -17,7 +17,7 @@ import { PhotoPlaceholder } from './photo-placeholder';
  */
 export function journalExtensions(options: {
   placeholder: string;
-  photoLabel: string;
+  photos?: Partial<InlinePhotoOptions>;
 }): Extensions {
   return [
     StarterKit.configure({
@@ -36,7 +36,7 @@ export function journalExtensions(options: {
     Highlight.configure({ multicolor: true }),
     TextStyle,
     Color,
-    PhotoPlaceholder.configure({ allowBase64: false, photoLabel: options.photoLabel }),
+    InlinePhoto.configure({ allowBase64: false, ...options.photos }),
     Placeholder.configure({ placeholder: options.placeholder }),
   ];
 }

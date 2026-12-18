@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   raw: new Map<string, SqlDb>(),
   closed: [] as string[],
   deleteUserDb: vi.fn(() => Promise.resolve()),
+  deleteAccountFiles: vi.fn(() => Promise.resolve()),
   signOut: vi.fn(() => Promise.resolve({ error: null })),
   loseLock: () => undefined as void,
   reopenUserDb: vi.fn(() => Promise.resolve()),
@@ -20,6 +21,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/auth/auth-provider', () => ({
   useAuth: () => ({ ready: true, session: mocks.session }),
+}));
+vi.mock('@/storage/attachment-files', () => ({
+  deleteAccountFiles: mocks.deleteAccountFiles,
+  sweepLocalFiles: () => Promise.resolve(),
 }));
 vi.mock('@/storage/opfs-support', () => ({ hasOpfs: () => true }));
 vi.mock('@/storage/tab-lock', () => ({
@@ -79,6 +84,7 @@ beforeEach(() => {
   mocks.raw.clear();
   mocks.closed = [];
   mocks.deleteUserDb.mockClear();
+  mocks.deleteAccountFiles.mockClear();
   mocks.signOut.mockClear();
   mocks.reopenUserDb.mockClear();
   mocks.releaseDbWorker.mockClear();
@@ -126,6 +132,27 @@ describe('DataProvider', () => {
     await act(() => signOutAndWipe(latest()!));
     expect(mocks.signOut).toHaveBeenCalledWith({ scope: 'local' });
     expect(mocks.deleteUserDb).toHaveBeenCalledWith(A);
+    expect(mocks.deleteAccountFiles).toHaveBeenCalledWith(A);
+  });
+
+  it('signOutAndWipe deletes the attachment files before ending the session', async () => {
+    session(A);
+    render(tree());
+    await waitFor(() => expect(latest()?.userId).toBe(A));
+    await act(() => signOutAndWipe(latest()!));
+    expect(mocks.deleteAccountFiles.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.signOut.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it('signOutAndWipe keeps the session when the files cannot be deleted', async () => {
+    session(A);
+    render(tree());
+    await waitFor(() => expect(latest()?.userId).toBe(A));
+    mocks.deleteAccountFiles.mockRejectedValueOnce(new Error('NoModificationAllowedError'));
+    await expect(signOutAndWipe(latest()!)).rejects.toThrow();
+    expect(mocks.signOut).not.toHaveBeenCalled();
+    expect(mocks.reopenUserDb).toHaveBeenCalledWith(A, expect.anything());
   });
 
   it('signOutAndWipe deletes the database before ending the session', async () => {

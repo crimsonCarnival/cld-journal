@@ -241,6 +241,7 @@ export const es: Resource = {
     close: 'Cerrar',
     showInText: 'Mostrar en el texto',
     downloading: 'Descargando…',
+    download: 'Descargar',
     notHere: 'Aún no está en este dispositivo',
   },
   syncIssues: {
@@ -422,8 +423,17 @@ export const es: Resource = {
   },
   web: {
     opening: 'Abriendo tu diario…',
-    photoOnPhone: 'Foto: abre esta entrada en tu teléfono para verla',
-    linkPrompt: 'Dirección del enlace (https://…)',
+    add: 'Añadir',
+    openPhoto: 'Abrir foto',
+    link: {
+      addTitle: 'Añadir un enlace',
+      editTitle: 'Editar enlace',
+      label: 'Dirección',
+      placeholder: 'ejemplo.com',
+      save: 'Guardar',
+      remove: 'Quitar enlace',
+      invalid: 'Usa una dirección web (https://…) o un enlace de correo (mailto:…).',
+    },
     trashConfirm: {
       title: '¿Mover a la papelera?',
       body: 'Puedes restaurarla desde la Papelera en la app de tu teléfono.',

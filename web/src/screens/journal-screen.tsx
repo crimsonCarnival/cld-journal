@@ -9,6 +9,7 @@ import { DateMark } from '@/components/date-mark';
 import { EntryRow } from '@/components/entry-row';
 import { EmptyState, Screen } from '@/components/screen';
 import { useData } from '@/data/data-provider';
+import { afterPendingSaves } from '@/data/pending-saves';
 import { useReloadKey } from '@/data/use-reload-key';
 import { groupByDay } from '@/lib/group-by-day';
 
@@ -38,6 +39,8 @@ export function JournalScreen() {
     if (!data) return;
     let cancelled = false;
     void (async () => {
+      // Returning from the editor: let its last save land before reading.
+      await afterPendingSaves().catch(() => undefined);
       const page = await listEntries(data.db, { ...query, limit: PAGE });
       const tags = await tagsForEntries(
         data.db,
