@@ -143,6 +143,8 @@ handover, storage folder isolation, and server-controlled columns.
 
 - **Web on shared computers.** The OPFS copy is readable by anyone using the
   same browser profile. Do not sign in on a computer you do not control.
+  The service worker's page cache holds only server HTML, which carries no
+  journal data or session; sign-out and account deletion drop it anyway.
 - **Private registration (production).** Set `enable_signup = false` under
   `auth` on the hosted project after creating your account. Create further
   accounts from the dashboard (Authentication → Users → Add user).

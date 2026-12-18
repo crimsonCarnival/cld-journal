@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '@/auth/auth-provider';
 import { OtherTabScreen } from '@/components/other-tab-screen';
+import { forgetCachedPages } from '@/components/service-worker';
 import { forgetLock } from '@/lock/lock-store';
 import { StatusScreen } from '@/components/status-screen';
 import { UnsupportedBrowser } from '@/components/unsupported-browser';
@@ -230,6 +231,8 @@ export async function signOutAndWipe({ db, userId }: Data): Promise<void> {
   try {
     await deleteUserDb(userId);
     await deleteAccountFiles(userId);
+    // Holds no account data, so a failure here never blocks the sign-out.
+    await forgetCachedPages().catch(() => undefined);
     // scope 'local': sign out this browser only, not the user's other devices.
     const { error } = await getSupabase().auth.signOut({ scope: 'local' });
     if (error) throw error;
@@ -260,6 +263,7 @@ export async function deleteAccountAndWipe(
   // Before ending the session, for the reason given in signOutAndWipe.
   await deleteUserDb(userId).catch(() => undefined);
   await deleteAccountFiles(userId).catch(() => undefined);
+  await forgetCachedPages().catch(() => undefined);
   try {
     forgetLock(localStorage, userId);
   } catch {

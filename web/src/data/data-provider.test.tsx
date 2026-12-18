@@ -166,6 +166,23 @@ describe('DataProvider', () => {
     expect(mocks.reopenUserDb).toHaveBeenCalledWith(A, expect.anything());
   });
 
+  it('signOutAndWipe drops the pages kept for offline reloads, not the build files', async () => {
+    const deleted: string[] = [];
+    vi.stubGlobal('caches', {
+      keys: async () => ['journal-pages-v1', 'journal-static-v1', 'other'],
+      delete: async (name: string) => deleted.push(name) > 0,
+    });
+    try {
+      session(A);
+      render(tree());
+      await waitFor(() => expect(latest()?.userId).toBe(A));
+      await act(() => signOutAndWipe(latest()!));
+      expect(deleted).toEqual(['journal-pages-v1']);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('signOutAndWipe deletes the database before ending the session', async () => {
     // Ending the session reloads every tab into /sign-in, which would cut a
     // delete still in flight short and leave the journal on disk.

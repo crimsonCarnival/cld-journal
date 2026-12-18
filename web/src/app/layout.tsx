@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
 
 import { AuthProvider } from '@/auth/auth-provider';
+import { ServiceWorker } from '@/components/service-worker';
 import { I18nProvider } from '@/i18n/i18n-provider';
 import { requestLanguage } from '@/i18n/request-language';
 import { ThemeProvider } from '@/theme/theme-provider';
@@ -29,6 +30,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <I18nProvider language={language}>
           <ThemeProvider>
             <AuthProvider>{children}</AuthProvider>
+            <ServiceWorker />
           </ThemeProvider>
         </I18nProvider>
       </body>
