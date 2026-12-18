@@ -8,12 +8,14 @@ import {
   CircleAlert,
   CircleUserRound,
   CloudSync,
+  Download,
   LogOut,
   Moon,
   Smartphone,
   Sun,
   Tags,
   Trash2,
+  UserX,
   type LucideIcon,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -200,7 +202,21 @@ function JournalLinks() {
   );
 }
 
-/** Mobile's settings tab, minus what web does not have yet (app lock, export). */
+/** Mobile's privacy section, minus the app lock (a phone-only feature). */
+function PrivacyLinks() {
+  const { t } = useTranslation();
+  return (
+    <>
+      <SectionTitle>{t('privacy.title')}</SectionTitle>
+      <nav aria-label={t('privacy.title')} className="border-t border-border">
+        <LinkRow href={paths.exportJournal} label={t('privacy.export')} Icon={Download} />
+        <LinkRow href={paths.deleteAccount} label={t('privacy.deleteAccount')} Icon={UserX} />
+      </nav>
+    </>
+  );
+}
+
+/** Mobile's settings tab, minus the app lock. */
 export function SettingsScreen() {
   const { t } = useTranslation();
   const { theme, language, editorFontSize, setTheme, setLanguage, setEditorFontSize } =
@@ -266,6 +282,8 @@ export function SettingsScreen() {
       </div>
 
       <JournalLinks />
+
+      <PrivacyLinks />
 
       <AccountSection />
     </Screen>

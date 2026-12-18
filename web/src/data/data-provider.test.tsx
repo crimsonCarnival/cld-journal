@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type * as JournalData from '@journal/data';
 import { enqueue, migrate, rowKey, unsyncedCount, type SqlDb } from '@journal/data';
 import { openTestDb } from '@journal/data/test-db';
 import { act, cleanup, render, waitFor } from '@testing-library/react';
@@ -17,6 +18,12 @@ const mocks = vi.hoisted(() => ({
   loseLock: () => undefined as void,
   reopenUserDb: vi.fn(() => Promise.resolve()),
   releaseDbWorker: vi.fn(() => undefined),
+  deleteOnServer: vi.fn(() => Promise.resolve('deleted')),
+}));
+
+vi.mock('@journal/data', async (original) => ({
+  ...(await original<typeof JournalData>()),
+  deleteAccountOnServer: mocks.deleteOnServer,
 }));
 
 vi.mock('@/auth/auth-provider', () => ({
@@ -61,7 +68,8 @@ vi.mock('@/storage/user-db', () => ({
   releaseDbWorker: mocks.releaseDbWorker,
 }));
 
-const { DataProvider, signOutAndWipe, useData } = await import('./data-provider');
+const { DataProvider, deleteAccountAndWipe, signOutAndWipe, useData } =
+  await import('./data-provider');
 const { trackSave } = await import('./pending-saves');
 
 let seen: ReturnType<typeof useData>[] = [];
@@ -88,6 +96,8 @@ beforeEach(() => {
   mocks.signOut.mockClear();
   mocks.reopenUserDb.mockClear();
   mocks.releaseDbWorker.mockClear();
+  mocks.deleteOnServer.mockReset();
+  mocks.deleteOnServer.mockResolvedValue('deleted');
   Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
 });
 afterEach(cleanup);
@@ -185,6 +195,49 @@ describe('DataProvider', () => {
     mocks.deleteUserDb.mockRejectedValueOnce(new Error('SQLite error: unknown'));
     await expect(signOutAndWipe(data)).rejects.toThrow();
     expect(mocks.reopenUserDb).toHaveBeenCalledWith(A, data.db);
+  });
+
+  it('deleteAccountAndWipe wipes this browser before ending the session, once the server deleted the account', async () => {
+    session(A);
+    render(tree());
+    await waitFor(() => expect(latest()?.userId).toBe(A));
+    const outcome = await act(() => deleteAccountAndWipe(latest()!, 'a@example.test', 'pw'));
+    expect(outcome).toBe('deleted');
+    expect(mocks.deleteOnServer).toHaveBeenCalledWith(
+      expect.anything(),
+      { id: A, email: 'a@example.test' },
+      'pw',
+    );
+    expect(mocks.closed).toContain(A);
+    expect(mocks.deleteUserDb).toHaveBeenCalledWith(A);
+    expect(mocks.deleteAccountFiles).toHaveBeenCalledWith(A);
+    expect(mocks.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(mocks.deleteAccountFiles.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.signOut.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it('deleteAccountAndWipe touches nothing in this browser when the server did not delete', async () => {
+    session(A);
+    render(tree());
+    await waitFor(() => expect(latest()?.userId).toBe(A));
+    mocks.deleteOnServer.mockResolvedValueOnce('wrongPassword');
+    expect(await deleteAccountAndWipe(latest()!, 'a@example.test', 'nope')).toBe('wrongPassword');
+    expect(mocks.closed).toEqual([]);
+    expect(mocks.deleteUserDb).not.toHaveBeenCalled();
+    expect(mocks.deleteAccountFiles).not.toHaveBeenCalled();
+    expect(mocks.signOut).not.toHaveBeenCalled();
+  });
+
+  it('deleteAccountAndWipe still ends the session when a local delete fails', async () => {
+    // The account is gone: a leftover file must not keep the user signed in.
+    session(A);
+    render(tree());
+    await waitFor(() => expect(latest()?.userId).toBe(A));
+    mocks.deleteUserDb.mockRejectedValueOnce(new Error('SQLite error: unknown'));
+    mocks.deleteAccountFiles.mockRejectedValueOnce(new Error('NoModificationAllowedError'));
+    expect(await deleteAccountAndWipe(latest()!, 'a@example.test', 'pw')).toBe('deleted');
+    expect(mocks.signOut).toHaveBeenCalledWith({ scope: 'local' });
   });
 
   it('on takeover, lets pending saves finish, then closes and frees the files', async () => {

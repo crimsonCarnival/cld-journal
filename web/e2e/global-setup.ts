@@ -44,20 +44,30 @@ export default async function globalSetup() {
   }
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
-  const email = `e2e-${randomUUID()}@example.test`;
-  const password = randomBytes(18).toString('base64url');
-  const { data, error } = await admin.auth.admin.createUser({
-    email,
-    password,
-    email_confirm: true,
-  });
-  if (error || !data.user) throw new Error('E2E: could not create the test account.');
+  const createAccount = async () => {
+    const email = `e2e-${randomUUID()}@example.test`;
+    const password = randomBytes(18).toString('base64url');
+    const { data, error } = await admin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+    });
+    if (error || !data.user) throw new Error('E2E: could not create the test account.');
+    return { email, password, userId: data.user.id };
+  };
 
-  process.env.E2E_EMAIL = email;
-  process.env.E2E_PASSWORD = password;
+  const shared = await createAccount();
+  process.env.E2E_EMAIL = shared.email;
+  process.env.E2E_PASSWORD = shared.password;
+  // A second account for the test that deletes its own account, so the
+  // shared one survives whatever order the tests run in.
+  const doomed = await createAccount();
+  process.env.E2E_DELETE_EMAIL = doomed.email;
+  process.env.E2E_DELETE_PASSWORD = doomed.password;
 
-  const userId = data.user.id;
   return async () => {
-    await admin.auth.admin.deleteUser(userId);
+    await admin.auth.admin.deleteUser(shared.userId);
+    // Normally already gone (the test deletes it); an error then is expected.
+    await admin.auth.admin.deleteUser(doomed.userId).catch(() => undefined);
   };
 }

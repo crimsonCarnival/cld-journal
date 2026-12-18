@@ -7,8 +7,10 @@ const credentials = () => {
   return { email, password };
 };
 
-export async function signIn(context: BrowserContext): Promise<Page> {
-  const { email, password } = credentials();
+export async function signIn(
+  context: BrowserContext,
+  { email, password } = credentials(),
+): Promise<Page> {
   const page = await context.newPage();
   await page.goto('/sign-in');
   await page.getByLabel('Email').fill(email);

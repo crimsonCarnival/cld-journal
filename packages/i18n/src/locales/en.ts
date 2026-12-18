@@ -447,6 +447,19 @@ export const en = {
       body: 'Your journal is stored in the browser so it works offline, and this browser does not support that storage. Try a current version of Chrome, Edge, Firefox or Safari.',
     },
     openFailed: 'Your journal could not be opened in this browser. Reload the page to try again.',
+    export: {
+      password: 'Password for the zip',
+      passwordHint: 'At least 8 characters. You need it to open the export.',
+      confirmPassword: 'Repeat the password',
+      tooShort: 'Use at least 8 characters.',
+      mismatch: 'The passwords do not match.',
+      warning:
+        'The zip is encrypted with this password. If you forget it, the export cannot be opened; nobody can recover it.',
+      openWith:
+        'Open it with 7-Zip, Keka or The Unarchiver. The unzip built into Windows and macOS cannot open encrypted zips.',
+      download: 'Download the export',
+      failed: 'The export could not be made. Try again.',
+    },
   },
   errors: {
     network: 'You appear to be offline. Your changes are saved on this device.',

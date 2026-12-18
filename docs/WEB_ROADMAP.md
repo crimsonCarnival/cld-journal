@@ -8,7 +8,7 @@ Design: [ADR 0003](adr/0003-web-client.md) and the
 | W0    | `packages/data`: storage and sync moved out of `mobile/` (move-only)                                                                                           | Done                   |
 | W1    | Next.js app, tokens/fonts/i18n, CSP, auth + email callback, SQLite in OPFS + tab lock, sync, home, journal list, editor (create/edit/trash/favorite), settings | Done, local stack only |
 | W2    | Calendar, search, tags, filters, trash screen, mood/emotions, mood history, sync issues                                                                        | Done                   |
-| W3    | Attachments and photo viewer, export, delete account                                                                                                           | Attachments done       |
+| W3    | Attachments and photo viewer, export, delete account                                                                                                           | Done                   |
 | W4    | Deployment (Vercel), hosted redirect URLs, service worker for offline reload, Playwright in CI                                                                 |                        |
 
 ## Reused without backend changes
@@ -41,6 +41,23 @@ Design: [ADR 0003](adr/0003-web-client.md) and the
   viewer with Download and Remove. Removing a file drops its inline photos.
 - The "With files" filter and delete forever from the trash (which sweeps
   local copies no entry references) came with W2.
+
+## Export and account deletion (W3, second part)
+
+- **Routes**: `/settings/export` and `/settings/delete-account`, under a
+  "Privacy and data" section in Settings (mobile's, without the app lock).
+- **Export** is one zip download, `journal-export-YYYY-MM-DD.zip`, holding
+  mobile's layout: `journal.json`, `journal.md` and
+  `files/<attachmentId><ext>`. The user picks a password (8+ characters,
+  typed twice) and every entry is AES-256 encrypted with `@zip.js/zip.js`
+  (`web/src/settings/export-zip.ts`), built in memory. Windows Explorer and
+  macOS Finder cannot open AES zips; the screen points to 7-Zip, Keka or
+  The Unarchiver. Files this browser never downloaded are left out and
+  counted, as on mobile.
+- **Delete account** shares the server steps with mobile
+  (`deleteAccountOnServer` in `@journal/data`). Only once the account is
+  deleted does `deleteAccountAndWipe` remove this browser's database and
+  files, then end the session.
 
 ## W2: organizing and reflecting
 

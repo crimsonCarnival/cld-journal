@@ -452,6 +452,19 @@ export const es: Resource = {
     },
     openFailed:
       'No se pudo abrir tu diario en este navegador. Recarga la página para intentarlo de nuevo.',
+    export: {
+      password: 'Contraseña del zip',
+      passwordHint: 'Al menos 8 caracteres. La necesitarás para abrir la exportación.',
+      confirmPassword: 'Repite la contraseña',
+      tooShort: 'Usa al menos 8 caracteres.',
+      mismatch: 'Las contraseñas no coinciden.',
+      warning:
+        'El zip se cifra con esta contraseña. Si la olvidas, la exportación no se podrá abrir; nadie puede recuperarla.',
+      openWith:
+        'Ábrelo con 7-Zip, Keka o The Unarchiver. El descompresor integrado de Windows y macOS no abre zips cifrados.',
+      download: 'Descargar la exportación',
+      failed: 'No se pudo hacer la exportación. Inténtalo de nuevo.',
+    },
   },
   errors: {
     network: 'Parece que no tienes conexión. Tus cambios están guardados en este dispositivo.',

@@ -9,13 +9,22 @@ export type Route =
   | { screen: 'trash' }
   | { screen: 'mood-history' }
   | { screen: 'sync-issues' }
+  | { screen: 'export' }
+  | { screen: 'delete-account' }
   | { screen: 'entry'; id: string | null }
   | { screen: 'not-found' };
 
 type TabScreen = 'journal' | 'calendar' | 'search' | 'settings';
-type SettingsPage = 'tags' | 'trash' | 'mood-history' | 'sync-issues';
+type SettingsPage = 'tags' | 'trash' | 'mood-history' | 'sync-issues' | 'export' | 'delete-account';
 const TABS = new Set<string>(['journal', 'calendar', 'search', 'settings']);
-const SETTINGS_PAGES = new Set<string>(['tags', 'trash', 'mood-history', 'sync-issues']);
+const SETTINGS_PAGES = new Set<string>([
+  'tags',
+  'trash',
+  'mood-history',
+  'sync-issues',
+  'export',
+  'delete-account',
+]);
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -29,6 +38,8 @@ export const paths = {
   trash: '/settings/trash',
   moodHistory: '/settings/mood-history',
   syncIssues: '/settings/sync-issues',
+  exportJournal: '/settings/export',
+  deleteAccount: '/settings/delete-account',
   newEntry: '/entry/new',
   /** A new entry about another day (from the calendar). */
   newEntryOn: (date: string) => `/entry/new?date=${date}`,

@@ -2,11 +2,13 @@
 
 import {
   createSyncer,
+  deleteAccountOnServer,
   nextAttemptAt,
   readPreferences,
   referencedLocalNames,
   useSyncStatus,
   writePreferences,
+  type DeleteOutcome,
   type SqlDb,
 } from '@journal/data';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
@@ -236,4 +238,27 @@ export async function signOutAndWipe({ db, userId }: Data): Promise<void> {
     await reopenUserDb(userId, db).catch(() => undefined);
     throw error;
   }
+}
+
+/**
+ * Deletes the account for good (deleteAccountOnServer), then wipes this
+ * browser. Nothing local is touched unless the server deleted the account,
+ * so any other outcome leaves a working account. After that, local failures
+ * only leave leftovers: the session still ends, since the account is gone.
+ */
+export async function deleteAccountAndWipe(
+  { db, userId }: Data,
+  email: string,
+  password: string,
+): Promise<DeleteOutcome> {
+  const supabase = getSupabase();
+  const outcome = await deleteAccountOnServer(supabase, { id: userId, email }, password);
+  if (outcome !== 'deleted') return outcome;
+
+  await db.close().catch(() => undefined);
+  // Before ending the session, for the reason given in signOutAndWipe.
+  await deleteUserDb(userId).catch(() => undefined);
+  await deleteAccountFiles(userId).catch(() => undefined);
+  await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
+  return 'deleted';
 }
